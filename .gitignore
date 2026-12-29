@@ -3,4 +3,5 @@ dist/
 uploads/
 *.log
 server/firebase-service-account.json
+server/*firebase-adminsdk*.json
 **/serviceAccountKey*.json

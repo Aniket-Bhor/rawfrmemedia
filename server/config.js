@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SERVICE_ACCOUNT_PATH = path.join(__dirname, 'firebase-service-account.json');
+const SERVICE_ACCOUNT_PATH = path.join(__dirname, 'rawfrmemedia-firebase-adminsdk-fbsvc-cdc960c06d.json');
 
 export const ADMIN_EMAIL = 'admin@rawfrmemedia.com';
 export const ADMIN_PASSWORD = 'rawfrmemedia@2026';

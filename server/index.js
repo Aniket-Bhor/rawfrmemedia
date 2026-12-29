@@ -109,8 +109,8 @@ app.get('/api/content', async (_req, res) => {
     const [content, version] = await Promise.all([readContent(), getContentVersion()]);
     res.setHeader('X-Content-Version', version);
     res.json({ ...content, _version: version });
-  } catch {
-    res.status(500).json({ error: 'Failed to load content.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to load content.' });
   }
 });
 

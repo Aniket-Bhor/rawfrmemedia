@@ -1,4 +1,6 @@
-import admin from 'firebase-admin';
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -44,16 +46,16 @@ let cachedVersion = 1;
 let initPromise = null;
 
 if (FIREBASE_SERVICE_ACCOUNT) {
-  if (!admin.apps.length) {
-    admin.initializeApp({
-      credential: admin.credential.cert(FIREBASE_SERVICE_ACCOUNT),
+  if (getApps().length === 0) {
+    initializeApp({
+      credential: cert(FIREBASE_SERVICE_ACCOUNT),
       databaseURL: FIREBASE_DATABASE_URL,
       ...(STORAGE_BUCKET ? { storageBucket: STORAGE_BUCKET } : {}),
     });
   }
-  db = admin.firestore();
+  db = getFirestore();
   if (STORAGE_BUCKET) {
-    bucket = admin.storage().bucket(STORAGE_BUCKET);
+    bucket = getStorage().bucket(STORAGE_BUCKET);
   }
 }
 
@@ -145,7 +147,10 @@ async function initStorage() {
       },
       (err) => console.error('Firestore version listener error:', err.message)
     );
-  })();
+  })().catch((err) => {
+    initPromise = null;
+    throw err;
+  });
 
   return initPromise;
 }
