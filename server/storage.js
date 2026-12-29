@@ -1,40 +1,64 @@
+import admin from 'firebase-admin';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import {
+  FIREBASE_SERVICE_ACCOUNT,
+  FIREBASE_DATABASE_URL,
+  STORAGE_BUCKET,
+} from './config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
+const SEED_CONTENT_PATH = path.join(ROOT_DIR, 'data', 'content.json');
 const DEFAULT_CONTENT_PATH = path.join(ROOT_DIR, 'data', 'defaultContent.json');
-
-import {
-  IS_VERCEL,
-  KV_REST_API_URL as KV_URL,
-  KV_REST_API_TOKEN as KV_TOKEN,
-  BLOB_READ_WRITE_TOKEN as BLOB_TOKEN,
-} from './config.js';
-const DATA_DIR = IS_VERCEL ? '/tmp/rawfrmemedia-data' : path.join(ROOT_DIR, 'data');
-const UPLOADS_DIR = IS_VERCEL ? '/tmp/rawfrmemedia-uploads' : path.join(ROOT_DIR, 'uploads');
-const CONTENT_PATH = path.join(DATA_DIR, 'content.json');
-const ENQUIRIES_PATH = path.join(DATA_DIR, 'enquiries.json');
-
-const HAS_KV = Boolean(KV_URL && KV_TOKEN);
+const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
 
 export { UPLOADS_DIR };
 
-function deepMergeDefaults(target, defaults) {
-  if (Array.isArray(defaults)) return Array.isArray(target) ? target : defaults;
-  if (defaults && typeof defaults === 'object') {
-    const out = { ...(target && typeof target === 'object' ? target : {}) };
-    for (const key of Object.keys(defaults)) {
-      if (!(key in out)) out[key] = defaults[key];
-      else if (defaults[key] && typeof defaults[key] === 'object' && !Array.isArray(defaults[key])) {
-        out[key] = deepMergeDefaults(out[key], defaults[key]);
-      }
-    }
-    return out;
+const CONTENT_KEYS = [
+  'sectionOrder',
+  'settings',
+  'theme',
+  'effects',
+  'navbar',
+  'hero',
+  'about',
+  'services',
+  'whyChooseUs',
+  'portfolio',
+  'process',
+  'reviews',
+  'stats',
+  'faq',
+  'cta',
+  'footer',
+  'legal',
+];
+
+let db = null;
+let bucket = null;
+let cachedContent = null;
+let cachedVersion = 1;
+let initPromise = null;
+
+if (FIREBASE_SERVICE_ACCOUNT) {
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert(FIREBASE_SERVICE_ACCOUNT),
+      databaseURL: FIREBASE_DATABASE_URL,
+      ...(STORAGE_BUCKET ? { storageBucket: STORAGE_BUCKET } : {}),
+    });
   }
-  return target !== undefined ? target : defaults;
+  db = admin.firestore();
+  if (STORAGE_BUCKET) {
+    bucket = admin.storage().bucket(STORAGE_BUCKET);
+  }
+}
+
+export function isFirebaseReady() {
+  return Boolean(db);
 }
 
 export async function getDefaultContent() {
@@ -42,113 +66,199 @@ export async function getDefaultContent() {
   return JSON.parse(raw);
 }
 
-async function kvCommand(args) {
-  const res = await fetch(KV_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${KV_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(args),
-  });
-  if (!res.ok) throw new Error('KV storage error');
-  const data = await res.json();
-  return data.result;
+async function getSeedContent() {
+  try {
+    const raw = await fs.readFile(SEED_CONTENT_PATH, 'utf-8');
+    return JSON.parse(raw);
+  } catch {
+    return getDefaultContent();
+  }
 }
 
-let initializedLocal = false;
+function unwrapSectionDoc(key, data) {
+  if (!data) return undefined;
+  if (key === 'sectionOrder') return Array.isArray(data.order) ? data.order : data;
+  return data;
+}
 
-async function ensureLocalFilesOnce() {
-  if (initializedLocal) return;
-  initializedLocal = true;
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  try {
-    await fs.access(CONTENT_PATH);
-  } catch {
+function wrapSectionDoc(key, value) {
+  if (key === 'sectionOrder') return { order: Array.isArray(value) ? value : [] };
+  return value && typeof value === 'object' ? value : {};
+}
+
+async function initStorage() {
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
     const defJson = await getDefaultContent();
-    await fs.writeFile(CONTENT_PATH, JSON.stringify(defJson, null, 2), 'utf-8');
-  }
-  try {
-    await fs.access(ENQUIRIES_PATH);
-  } catch {
-    await fs.writeFile(ENQUIRIES_PATH, '[]', 'utf-8');
-  }
+
+    if (!db) {
+      // Fallback read-only seed in memory if service account key is not yet placed
+      cachedContent = await getSeedContent();
+      cachedVersion = 1;
+      return;
+    }
+
+    const contentSnap = await db.collection('content').get();
+    if (contentSnap.empty) {
+      const seed = await getSeedContent();
+      const batch = db.batch();
+      for (const key of CONTENT_KEYS) {
+        const val = seed[key] !== undefined ? seed[key] : defJson[key];
+        batch.set(db.collection('content').doc(key), wrapSectionDoc(key, val));
+      }
+      batch.set(db.doc('meta/version'), { value: 1 });
+      await batch.commit();
+      cachedContent = { ...defJson, ...seed };
+      cachedVersion = 1;
+    } else {
+      const loaded = { ...defJson };
+      contentSnap.forEach((doc) => {
+        loaded[doc.id] = unwrapSectionDoc(doc.id, doc.data());
+      });
+      cachedContent = loaded;
+
+      const verDoc = await db.doc('meta/version').get();
+      cachedVersion = verDoc.exists ? Number(verDoc.data()?.value || 1) : 1;
+      if (!verDoc.exists) {
+        await db.doc('meta/version').set({ value: cachedVersion });
+      }
+    }
+
+    // Keep in-memory cache synced with Firestore changes
+    db.collection('content').onSnapshot(
+      (snap) => {
+        if (!cachedContent) return;
+        snap.docChanges().forEach((change) => {
+          if (change.type !== 'removed') {
+            cachedContent[change.doc.id] = unwrapSectionDoc(change.doc.id, change.doc.data());
+          }
+        });
+      },
+      (err) => console.error('Firestore content listener error:', err.message)
+    );
+
+    db.doc('meta/version').onSnapshot(
+      (doc) => {
+        if (doc.exists) {
+          cachedVersion = Number(doc.data()?.value || cachedVersion);
+        }
+      },
+      (err) => console.error('Firestore version listener error:', err.message)
+    );
+  })();
+
+  return initPromise;
 }
 
 export async function getContentVersion() {
-  if (HAS_KV) {
-    const v = await kvCommand(['GET', 'rawfrmemedia:version']);
-    return String(v || '1');
-  }
-  await ensureLocalFilesOnce();
-  const stat = await fs.stat(CONTENT_PATH);
-  return String(Math.floor(stat.mtimeMs));
+  await initStorage();
+  return String(cachedVersion);
 }
 
 export async function readContent() {
-  const defJson = await getDefaultContent();
-  if (HAS_KV) {
-    const raw = await kvCommand(['GET', 'rawfrmemedia:content']);
-    if (!raw) return defJson;
-    return deepMergeDefaults(JSON.parse(raw), defJson);
-  }
-  await ensureLocalFilesOnce();
-  const raw = await fs.readFile(CONTENT_PATH, 'utf-8');
-  return deepMergeDefaults(JSON.parse(raw), defJson);
+  await initStorage();
+  return cachedContent;
 }
 
 export async function writeContent(data) {
-  const version = String(Date.now());
-  if (HAS_KV) {
-    await kvCommand(['SET', 'rawfrmemedia:content', JSON.stringify(data)]);
-    await kvCommand(['SET', 'rawfrmemedia:version', version]);
-    return version;
+  await initStorage();
+  if (!db) {
+    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
   }
-  await ensureLocalFilesOnce();
-  await fs.writeFile(CONTENT_PATH, JSON.stringify(data, null, 2), 'utf-8');
-  return getContentVersion();
+  try {
+    const batch = db.batch();
+    for (const key of CONTENT_KEYS) {
+      if (data[key] !== undefined && JSON.stringify(data[key]) !== JSON.stringify(cachedContent?.[key])) {
+        batch.set(db.collection('content').doc(key), wrapSectionDoc(key, data[key]));
+      }
+    }
+    const nextVersion = cachedVersion + 1;
+    batch.set(db.doc('meta/version'), { value: nextVersion }, { merge: true });
+    await batch.commit();
+
+    cachedContent = { ...cachedContent, ...data };
+    cachedVersion = nextVersion;
+    return String(cachedVersion);
+  } catch (err) {
+    throw new Error(`Firestore write failed: ${err.message}`);
+  }
+}
+
+export async function writeSection(section, value) {
+  await initStorage();
+  if (!db) {
+    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  }
+  try {
+    const batch = db.batch();
+    batch.set(db.collection('content').doc(section), wrapSectionDoc(section, value));
+    const nextVersion = cachedVersion + 1;
+    batch.set(db.doc('meta/version'), { value: nextVersion }, { merge: true });
+    await batch.commit();
+
+    if (cachedContent) cachedContent[section] = value;
+    cachedVersion = nextVersion;
+    return String(cachedVersion);
+  } catch (err) {
+    throw new Error(`Firestore write failed: ${err.message}`);
+  }
 }
 
 export async function readEnquiries() {
-  if (HAS_KV) {
-    const raw = await kvCommand(['GET', 'rawfrmemedia:enquiries']);
-    return raw ? JSON.parse(raw) : [];
+  await initStorage();
+  if (!db) return [];
+  try {
+    const snap = await db.collection('enquiries').orderBy('createdAt', 'desc').get();
+    return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  } catch (err) {
+    throw new Error(`Firestore read failed: ${err.message}`);
   }
-  await ensureLocalFilesOnce();
-  const raw = await fs.readFile(ENQUIRIES_PATH, 'utf-8');
-  return JSON.parse(raw);
 }
 
-export async function writeEnquiries(list) {
-  if (HAS_KV) {
-    await kvCommand(['SET', 'rawfrmemedia:enquiries', JSON.stringify(list)]);
-    return;
+export async function addEnquiry(entry) {
+  await initStorage();
+  if (!db) {
+    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
   }
-  await ensureLocalFilesOnce();
-  await fs.writeFile(ENQUIRIES_PATH, JSON.stringify(list, null, 2), 'utf-8');
+  try {
+    const { id, ...rest } = entry;
+    await db.collection('enquiries').doc(id).set(rest);
+  } catch (err) {
+    throw new Error(`Firestore write failed: ${err.message}`);
+  }
+}
+
+export async function updateEnquiryRead(id, read) {
+  await initStorage();
+  if (!db) {
+    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  }
+  const ref = db.collection('enquiries').doc(id);
+  const doc = await ref.get();
+  if (!doc.exists) return null;
+  await ref.update({ read: Boolean(read) });
+  return { id: doc.id, ...doc.data(), read: Boolean(read) };
+}
+
+export async function deleteEnquiry(id) {
+  await initStorage();
+  if (!db) {
+    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  }
+  await db.collection('enquiries').doc(id).delete();
 }
 
 export async function saveUploadedWebp(webpBuffer) {
   const filename = `img-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.webp`;
 
-  if (BLOB_TOKEN) {
-    const res = await fetch(`https://blob.vercel-storage.com/${filename}`, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${BLOB_TOKEN}`,
-        'Content-Type': 'image/webp',
-        'x-api-version': '7',
-      },
-      body: webpBuffer,
+  if (bucket) {
+    const file = bucket.file(`uploads/${filename}`);
+    await file.save(webpBuffer, {
+      metadata: { contentType: 'image/webp' },
+      resumable: false,
     });
-    if (!res.ok) throw new Error('Blob upload failed');
-    const data = await res.json();
-    return data.url;
-  }
-
-  if (IS_VERCEL) {
-    return `data:image/webp;base64,${webpBuffer.toString('base64')}`;
+    await file.makePublic();
+    return `https://storage.googleapis.com/${STORAGE_BUCKET}/uploads/${filename}`;
   }
 
   await fs.mkdir(UPLOADS_DIR, { recursive: true });

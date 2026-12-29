@@ -20,8 +20,11 @@ import {
   getContentVersion,
   readContent,
   writeContent,
+  writeSection,
   readEnquiries,
-  writeEnquiries,
+  addEnquiry,
+  updateEnquiryRead,
+  deleteEnquiry,
   saveUploadedWebp,
 } from './storage.js';
 
@@ -43,20 +46,22 @@ function signSession(email) {
 }
 
 function verifySession(token) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  if (!token || typeof token !== 'string' || !token.includes('.')) {
+    return { valid: false, expired: false };
+  }
   const [payload, sig] = token.split('.');
   const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return null;
+    return { valid: false, expired: true };
   }
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
-    if (!data.exp || Date.now() > data.exp) return null;
-    return data;
+    if (!data.exp || Date.now() > data.exp) return { valid: false, expired: true };
+    return { valid: true, data };
   } catch {
-    return null;
+    return { valid: false, expired: true };
   }
 }
 
@@ -67,11 +72,16 @@ function broadcastReload(version) {
 }
 
 function requireAuth(req, res, next) {
-  const session = verifySession(req.cookies?.[COOKIE_NAME]);
-  if (!session) {
-    return res.status(401).json({ error: 'Unauthorized. Please log in.' });
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) {
+    return res.status(401).json({ error: 'Not logged in. Please log in.', code: 'NOT_LOGGED_IN' });
   }
-  req.user = session;
+  const result = verifySession(token);
+  if (!result.valid) {
+    res.clearCookie(COOKIE_NAME, { path: '/' });
+    return res.status(401).json({ error: 'Session expired, please log in again.', code: 'SESSION_EXPIRED' });
+  }
+  req.user = result.data;
   next();
 }
 
@@ -91,9 +101,7 @@ app.use(cookieParser());
 
 app.use(['/server', '/data'], (_req, res) => res.status(404).end());
 
-if (!IS_VERCEL) {
-  app.use('/uploads', express.static(UPLOADS_DIR));
-}
+app.use('/uploads', express.static(UPLOADS_DIR));
 
 app.get('/api/content', async (_req, res) => {
   try {
@@ -120,9 +128,18 @@ app.get('/api/events', (req, res) => {
 });
 
 app.get('/api/auth/me', (req, res) => {
-  const session = verifySession(req.cookies?.[COOKIE_NAME]);
-  if (!session) return res.status(401).json({ authenticated: false });
-  res.json({ authenticated: true, email: session.email });
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) return res.status(401).json({ authenticated: false, code: 'NOT_LOGGED_IN' });
+  const result = verifySession(token);
+  if (!result.valid) {
+    res.clearCookie(COOKIE_NAME, { path: '/' });
+    return res.status(401).json({
+      authenticated: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Session expired, please log in again.',
+    });
+  }
+  res.json({ authenticated: true, email: result.data.email });
 });
 
 app.post('/api/auth/login', (req, res) => {
@@ -142,7 +159,7 @@ app.post('/api/auth/login', (req, res) => {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: IS_PROD || IS_VERCEL,
+    secure: IS_PROD,
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
@@ -164,8 +181,8 @@ app.put('/api/content', requireAuth, async (req, res) => {
     const version = await writeContent(payload);
     broadcastReload(version);
     res.json({ ok: true, version, data: payload });
-  } catch {
-    res.status(500).json({ error: 'Failed to save changes.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to save changes.' });
   }
 });
 
@@ -180,13 +197,11 @@ app.put('/api/content/:section', requireAuth, async (req, res) => {
     if (!allowedSections.includes(section)) {
       return res.status(400).json({ error: 'Invalid section.' });
     }
-    const current = await readContent();
-    current[section] = req.body;
-    const version = await writeContent(current);
+    const version = await writeSection(section, req.body);
     broadcastReload(version);
-    res.json({ ok: true, version, data: current[section] });
-  } catch {
-    res.status(500).json({ error: 'Failed to save changes.' });
+    res.json({ ok: true, version, data: req.body });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to save changes.' });
   }
 });
 
@@ -197,13 +212,11 @@ app.post('/api/content/:section/reset', requireAuth, async (req, res) => {
     if (!(section in defContent)) {
       return res.status(400).json({ error: 'Invalid section.' });
     }
-    const current = await readContent();
-    current[section] = defContent[section];
-    const version = await writeContent(current);
+    const version = await writeSection(section, defContent[section]);
     broadcastReload(version);
-    res.json({ ok: true, version, data: current[section] });
-  } catch {
-    res.status(500).json({ error: 'Failed to reset section.' });
+    res.json({ ok: true, version, data: defContent[section] });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to reset section.' });
   }
 });
 
@@ -262,8 +275,7 @@ app.post('/api/enquiries', async (req, res) => {
     if (cleanMsg.length < 5) return res.status(400).json({ error: 'Please enter a short project brief.' });
     if (consent !== true) return res.status(400).json({ error: 'Please agree to be contacted about your enquiry.' });
 
-    const enquiries = await readEnquiries();
-    enquiries.unshift({
+    await addEnquiry({
       id: crypto.randomUUID(),
       name: cleanName,
       company: cleanCompany,
@@ -280,41 +292,36 @@ app.post('/api/enquiries', async (req, res) => {
       read: false,
       createdAt: new Date().toISOString(),
     });
-    await writeEnquiries(enquiries);
     res.status(201).json({ ok: true });
-  } catch {
-    res.status(500).json({ error: 'Could not submit enquiry.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not submit enquiry.' });
   }
 });
 
 app.get('/api/enquiries', requireAuth, async (_req, res) => {
   try {
     res.json(await readEnquiries());
-  } catch {
-    res.status(500).json({ error: 'Failed to load enquiries.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to load enquiries.' });
   }
 });
 
 app.patch('/api/enquiries/:id', requireAuth, async (req, res) => {
   try {
-    const enquiries = await readEnquiries();
-    const item = enquiries.find((e) => e.id === req.params.id);
+    const item = await updateEnquiryRead(req.params.id, req.body?.read);
     if (!item) return res.status(404).json({ error: 'Enquiry not found.' });
-    item.read = Boolean(req.body?.read);
-    await writeEnquiries(enquiries);
     res.json({ ok: true, item });
-  } catch {
-    res.status(500).json({ error: 'Failed to update enquiry.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to update enquiry.' });
   }
 });
 
 app.delete('/api/enquiries/:id', requireAuth, async (req, res) => {
   try {
-    const enquiries = await readEnquiries();
-    await writeEnquiries(enquiries.filter((e) => e.id !== req.params.id));
+    await deleteEnquiry(req.params.id);
     res.json({ ok: true });
-  } catch {
-    res.status(500).json({ error: 'Failed to delete enquiry.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to delete enquiry.' });
   }
 });
 
@@ -330,8 +337,8 @@ app.post('/api/upload', requireAuth, (req, res) => {
         .toBuffer();
       const url = await saveUploadedWebp(webpBuffer);
       res.json({ ok: true, url });
-    } catch {
-      res.status(500).json({ error: 'Failed to process image.' });
+    } catch (upErr) {
+      res.status(500).json({ error: upErr.message || 'Failed to process image.' });
     }
   });
 });
@@ -371,6 +378,8 @@ if (!IS_VERCEL) {
   } catch {
     // Dev mode uses Vite dev server
   }
+
+  readContent().catch((err) => console.error('Startup Firestore seed error:', err.message));
 
   app.listen(PORT, () => {
     console.log(`RAWFRMEMEDIA API server listening on http://localhost:${PORT}`);

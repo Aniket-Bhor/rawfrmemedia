@@ -56,7 +56,14 @@ window.addEventListener('beforeunload', (e) => {
 async function api(url, options = {}) {
   const res = await fetch(url, { credentials: 'same-origin', ...options });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Request failed');
+  if (!res.ok) {
+    if (res.status === 401 && data.code === 'SESSION_EXPIRED' && !url.includes('/api/auth/me')) {
+      renderLogin('Session expired, please log in again.');
+    }
+    const err = new Error(data.error || 'Request failed');
+    err.code = data.code;
+    throw err;
+  }
   return data;
 }
 
@@ -85,8 +92,8 @@ async function init() {
   try {
     await api('/api/auth/me');
     await loadAll();
-  } catch {
-    renderLogin();
+  } catch (err) {
+    renderLogin(err.code === 'SESSION_EXPIRED' ? err.message : '');
   }
 }
 
