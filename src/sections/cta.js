@@ -187,11 +187,11 @@ export function initCTA(data = {}, ctx = {}) {
       size: 1.4 + (i % 3) * 0.6,
     }));
 
-    const goldRgb = hexToRgb(ctx.theme?.gold, '253, 185, 19');
     const renderSparkles = () => {
       if (!isVisible) return;
       c.clearRect(0, 0, w, h);
       angle += 0.032;
+      const goldRgb = getComputedStyle(document.documentElement).getPropertyValue('--color-gold-rgb').trim() || '253, 185, 19';
 
       for (const sp of sparkles) {
         const t = angle + sp.offset;

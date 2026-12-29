@@ -153,7 +153,7 @@ export function initPopupsAndWhatsApp(settings = {}, serviceItems = []) {
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-white/75 mb-1.5" for="cf-service">Service Required *</label>
               <select id="cf-service" name="service" required
-                class="w-full rounded-lg bg-[#0D0B09] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--color-gold)]">
+                class="w-full rounded-lg bg-[var(--color-black)] border border-white/15 px-3.5 py-2.5 text-sm text-[var(--color-white)] focus:outline-none focus:border-[var(--color-gold)]">
                 <option value="">Select a service...</option>
                 ${servicesList.map((title) => `<option value="${esc(title)}">${esc(title)}</option>`).join('')}
                 <option value="Multiple / Full Campaign">Multiple / Full Campaign</option>
@@ -171,7 +171,7 @@ export function initPopupsAndWhatsApp(settings = {}, serviceItems = []) {
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-white/75 mb-1.5" for="cf-budget">Budget Range (Optional)</label>
               <select id="cf-budget" name="budget"
-                class="w-full rounded-lg bg-[#0D0B09] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--color-gold)]">
+                class="w-full rounded-lg bg-[var(--color-black)] border border-white/15 px-3.5 py-2.5 text-sm text-[var(--color-white)] focus:outline-none focus:border-[var(--color-gold)]">
                 <option value="">Prefer not to say</option>
                 <option value="Under ₹50,000">Under ₹50,000</option>
                 <option value="₹50,000 – ₹1,50,000">₹50,000 – ₹1,50,000</option>
@@ -195,7 +195,7 @@ export function initPopupsAndWhatsApp(settings = {}, serviceItems = []) {
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-white/75 mb-1.5" for="cf-referral">How did you hear about us?</label>
               <select id="cf-referral" name="referral"
-                class="w-full rounded-lg bg-[#0D0B09] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--color-gold)]">
+                class="w-full rounded-lg bg-[var(--color-black)] border border-white/15 px-3.5 py-2.5 text-sm text-[var(--color-white)] focus:outline-none focus:border-[var(--color-gold)]">
                 <option value="">Select an option...</option>
                 <option value="Instagram">Instagram</option>
                 <option value="YouTube">YouTube</option>
@@ -208,7 +208,7 @@ export function initPopupsAndWhatsApp(settings = {}, serviceItems = []) {
           </div>
 
           <label class="flex items-start gap-3 pt-1 cursor-pointer text-xs text-white/80">
-            <input id="cf-consent" name="consent" type="checkbox" required class="mt-0.5 w-4 h-4 accent-[#FDB913] cursor-pointer shrink-0" />
+            <input id="cf-consent" name="consent" type="checkbox" required class="mt-0.5 w-4 h-4 accent-[var(--color-gold)] cursor-pointer shrink-0" />
             <span>I agree to be contacted about my enquiry. *</span>
           </label>
 

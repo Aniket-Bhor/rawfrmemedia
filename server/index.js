@@ -375,6 +375,7 @@ if (!IS_VERCEL) {
     app.get('/privacy', (_req, res) => res.sendFile(path.join(DIST_DIR, 'legal.html')));
     app.get('/terms', (_req, res) => res.sendFile(path.join(DIST_DIR, 'legal.html')));
     app.get('/', (_req, res) => res.sendFile(path.join(DIST_DIR, 'index.html')));
+    app.use((_req, res) => res.status(404).sendFile(path.join(DIST_DIR, '404.html')));
   } catch {
     // Dev mode uses Vite dev server
   }

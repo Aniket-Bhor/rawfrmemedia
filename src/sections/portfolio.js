@@ -9,7 +9,7 @@ function renderTileFX(fx, smokeEnabled) {
   if (fx === 'perfume') {
     return `
       <div class="animate-smoke absolute bottom-16 left-1/4 w-44 h-44 rounded-full blur-2xl pointer-events-none" style="background-color: color-mix(in srgb, var(--color-gold) 15%, transparent)"></div>
-      <div class="animate-smoke absolute bottom-24 right-1/4 w-36 h-36 rounded-full bg-amber-300/10 blur-xl pointer-events-none" style="animation-delay:1.8s"></div>
+      <div class="animate-smoke absolute bottom-24 right-1/4 w-36 h-36 rounded-full blur-xl pointer-events-none" style="background-color: rgba(var(--color-gold-rgb), 0.12); animation-delay:1.8s"></div>
     `;
   }
   if (fx === 'billboard') {

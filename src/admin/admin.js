@@ -1,5 +1,6 @@
 import { createIcons, LayoutDashboard, Layers, Mail, FileText, Palette, Settings, ExternalLink, LogOut, ArrowUp, ArrowDown, Trash2, Check, Eye, EyeOff, RotateCcw } from 'lucide';
 import { esc } from '../utils/dom.js';
+import { PRESET_THEMES } from '../utils/theme.js';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
@@ -39,6 +40,14 @@ const root = document.getElementById('admin-root');
 function markDirty() {
   isDirty = true;
   document.getElementById('unsaved-badge')?.classList.remove('hidden');
+}
+
+function broadcastThemePreview(theme) {
+  if ('BroadcastChannel' in window) {
+    const bc = new BroadcastChannel('rawfrmemedia_theme');
+    bc.postMessage({ theme });
+    bc.close();
+  }
 }
 
 function clearDirty() {
@@ -932,11 +941,54 @@ function renderMainArea() {
   if (activeNav === 'design') {
     const t = content.theme || {};
     const fx = content.effects || {};
+    const currentId = t.activeThemeId || 'original-gold';
     return `
       <div class="space-y-6">
-        ${fieldGroup('Colours & Fonts', `
+        <div class="rounded-[12px] bg-[#100E0C] border border-white/10 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-widest text-[#FDB913]">Ready-Made Colour Themes</h3>
+              <p class="text-xs text-white/55 mt-1">Click any theme to preview it on open website tabs straight away. Click Save Changes to keep it for everyone.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${currentId === 'custom' ? `<span class="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">Custom</span>` : ''}
+              <button type="button" data-reset-theme="true" class="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white/80 hover:border-red-400 hover:text-red-300 cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset to Original</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${PRESET_THEMES.map((preset) => {
+              const isActive = currentId === preset.id;
+              return `
+                <button type="button" data-select-theme="${esc(preset.id)}"
+                  class="text-left rounded-xl p-3.5 border transition cursor-pointer ${
+                    isActive
+                      ? 'border-[#FDB913] bg-[#FDB913]/10 ring-1 ring-[#FDB913]'
+                      : 'border-white/10 bg-[#181512] hover:border-white/30'
+                  }">
+                  <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="text-sm font-bold text-white">${esc(preset.name)}</span>
+                    ${isActive ? `<span class="rounded-full bg-[#FDB913] text-[#0D0B09] px-2 py-0.5 text-[10px] font-bold uppercase">Active</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-6 h-6 rounded-full border border-white/20" style="background:${preset.gold}" title="Accent"></span>
+                    <span class="w-6 h-6 rounded-full border border-white/20" style="background:${preset.black}" title="Dark"></span>
+                    <span class="w-6 h-6 rounded-full border border-black/20" style="background:${preset.cream}" title="Cream"></span>
+                    <span class="w-6 h-6 rounded-full border border-black/20" style="background:${preset.white}" title="White"></span>
+                    <span class="w-6 h-6 rounded-full border border-white/20" style="background:${preset.muted}" title="Muted"></span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        ${fieldGroup('Customise colours', `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${fieldColor('theme.gold', 'Gold Accent', t.gold || '#FDB913')}
+            ${fieldColor('theme.gold', 'Accent Colour', t.gold || '#FDB913')}
             ${fieldColor('theme.black', 'Dark Background', t.black || '#0D0B09')}
             ${fieldColor('theme.cream', 'Cream Background', t.cream || '#F5F0E8')}
             ${fieldColor('theme.white', 'White Text / Card', t.white || '#FFFFFF')}
@@ -1183,10 +1235,56 @@ function bindEvents() {
       }
       setByPath(content, path, val);
       markDirty();
-      if (el.type === 'color' && el.previousElementSibling) el.previousElementSibling.textContent = val;
+      if (el.type === 'color') {
+        if (el.previousElementSibling) el.previousElementSibling.textContent = val;
+        if (path.startsWith('theme.')) {
+          content.theme.activeThemeId = 'custom';
+          broadcastThemePreview(content.theme);
+          renderApp();
+        }
+      } else if (path === 'theme.headingFont' || path === 'theme.bodyFont') {
+        broadcastThemePreview(content.theme);
+      }
     };
     el.addEventListener('input', handler);
     el.addEventListener('change', handler);
+  });
+
+  root.querySelectorAll('[data-select-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-select-theme');
+      const preset = PRESET_THEMES.find((p) => p.id === id);
+      if (!preset) return;
+      content.theme = {
+        ...(content.theme || {}),
+        activeThemeId: preset.id,
+        gold: preset.gold,
+        black: preset.black,
+        cream: preset.cream,
+        white: preset.white,
+        muted: preset.muted,
+      };
+      markDirty();
+      broadcastThemePreview(content.theme);
+      renderApp();
+    });
+  });
+
+  root.querySelectorAll('[data-reset-theme]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!window.confirm('Reset colours and fonts back to Original Gold?')) return;
+      try {
+        const res = await api('/api/content/theme/reset', { method: 'POST' });
+        content.theme = res.data;
+        clearDirty();
+        broadcastThemePreview(content.theme);
+        statusMsg = { type: 'success', text: 'Theme reset to Original Gold.' };
+        renderApp();
+      } catch (err) {
+        statusMsg = { type: 'error', text: err.message };
+        renderApp();
+      }
+    });
   });
 
   root.querySelectorAll('[data-upload-path]').forEach((input) => {

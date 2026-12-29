@@ -139,12 +139,12 @@ export function initStats(data = {}, ctx = {}) {
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const goldRgb = hexToRgb(ctx.theme?.gold, '253, 185, 19');
-    const whiteRgb = hexToRgb(ctx.theme?.white, '255, 255, 255');
-
     const draw = () => {
       if (!isVisible) return;
       c.clearRect(0, 0, width, height);
+      const styles = getComputedStyle(document.documentElement);
+      const goldRgb = styles.getPropertyValue('--color-gold-rgb').trim() || '253, 185, 19';
+      const whiteRgb = styles.getPropertyValue('--color-white-rgb').trim() || '255, 255, 255';
 
       if (showStars) {
         for (const s of stars) {
@@ -230,8 +230,8 @@ export function initStats(data = {}, ctx = {}) {
       if (trophies.length) {
         gsap.fromTo(
           trophies,
-          { filter: 'drop-shadow(0 0 0px rgba(253,185,19,0))' },
-          { filter: 'drop-shadow(0 0 12px rgba(253,185,19,0.75))', duration: 1.3, repeat: -1, yoyo: true, ease: 'sine.inOut' }
+          { filter: 'drop-shadow(0 0 0px rgba(var(--color-gold-rgb), 0))' },
+          { filter: 'drop-shadow(0 0 12px rgba(var(--color-gold-rgb), 0.75))', duration: 1.3, repeat: -1, yoyo: true, ease: 'sine.inOut' }
         );
       }
     },

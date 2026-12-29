@@ -30,6 +30,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         admin: resolve(__dirname, 'admin.html'),
         legal: resolve(__dirname, 'legal.html'),
+        notfound: resolve(__dirname, '404.html'),
       },
     },
   },

@@ -15,6 +15,19 @@
   <meta id="tw-description" name="twitter:description" content="RAWFRMEMEDIA is a creative media agency creating video production, reels, photography and digital content that turns brand ideas into engaging visual stories." />
   <meta id="tw-image" name="twitter:image" content="/images/hero-videographer.webp" />
   <link id="site-favicon" rel="icon" href="data:," />
+  <script>
+    try {
+      var t = JSON.parse(localStorage.getItem('rawfrmemedia_theme_cache') || 'null');
+      if (t) {
+        var r = document.documentElement.style;
+        if (t.gold) r.setProperty('--color-gold', t.gold);
+        if (t.black) r.setProperty('--color-black', t.black);
+        if (t.cream) r.setProperty('--color-cream', t.cream);
+        if (t.white) r.setProperty('--color-white', t.white);
+        if (t.muted) r.setProperty('--color-muted', t.muted);
+      }
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800;900&family=Poppins:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />

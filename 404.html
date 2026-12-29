@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Not Found | RAWFRMEMEDIA</title>
+  <script>
+    try {
+      var t = JSON.parse(localStorage.getItem('rawfrmemedia_theme_cache') || 'null');
+      if (t) {
+        var r = document.documentElement.style;
+        if (t.gold) r.setProperty('--color-gold', t.gold);
+        if (t.black) r.setProperty('--color-black', t.black);
+        if (t.cream) r.setProperty('--color-cream', t.cream);
+        if (t.white) r.setProperty('--color-white', t.white);
+        if (t.muted) r.setProperty('--color-muted', t.muted);
+      }
+    } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body class="bg-[var(--color-black)] text-[var(--color-white)] min-h-screen antialiased flex items-center justify-center p-6">
+  <div id="notfound-root" class="text-center max-w-md space-y-6">
+    <p class="text-7xl font-black" style="color: var(--color-gold)">404</p>
+    <h1 class="heading-tight text-3xl sm:text-4xl" style="color: var(--color-white)">Page Not Found</h1>
+    <p class="text-sm sm:text-base" style="color: color-mix(in srgb, var(--color-white) 70%, transparent)">
+      The page you are looking for doesn't exist or has been moved.
+    </p>
+    <a href="/" class="btn-pill btn-gold px-7 py-3 text-sm font-bold">
+      <span>Back to Home</span>
+      <span class="arrow-icon" aria-hidden="true">→</span>
+    </a>
+  </div>
+  <script type="module" src="/src/legal/notfound.js"></script>
+</body>
+</html>

@@ -4,12 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RAWFRMEMEDIA — Legal</title>
+  <script>
+    try {
+      var t = JSON.parse(localStorage.getItem('rawfrmemedia_theme_cache') || 'null');
+      if (t) {
+        var r = document.documentElement.style;
+        if (t.gold) r.setProperty('--color-gold', t.gold);
+        if (t.black) r.setProperty('--color-black', t.black);
+        if (t.cream) r.setProperty('--color-cream', t.cream);
+        if (t.white) r.setProperty('--color-white', t.white);
+        if (t.muted) r.setProperty('--color-muted', t.muted);
+      }
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/styles/main.css" />
 </head>
-<body class="bg-[#0D0B09] text-white min-h-screen antialiased">
+<body class="bg-[var(--color-black)] text-[var(--color-white)] min-h-screen antialiased">
   <div id="legal-root" class="min-h-screen"></div>
   <script type="module" src="/src/legal/legal.js"></script>
 </body>

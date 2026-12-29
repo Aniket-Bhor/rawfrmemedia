@@ -15,6 +15,7 @@ import { initFAQ } from './sections/faq.js';
 import { initCTA } from './sections/cta.js';
 import { initFooter } from './sections/footer.js';
 import { initPopupsAndWhatsApp, openContactModal } from './sections/popups.js';
+import { applyThemeToDocument } from './utils/theme.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -22,20 +23,7 @@ const REORDERABLE_SECTIONS = [
   'hero', 'about', 'services', 'whyChooseUs', 'portfolio', 'process', 'reviews', 'stats', 'faq', 'cta',
 ];
 
-function applyTheme(theme = {}) {
-  const root = document.documentElement;
-  if (theme.gold) root.style.setProperty('--color-gold', theme.gold);
-  if (theme.black) root.style.setProperty('--color-black', theme.black);
-  if (theme.cream) root.style.setProperty('--color-cream', theme.cream);
-  if (theme.white) root.style.setProperty('--color-white', theme.white);
-  if (theme.muted) root.style.setProperty('--color-muted', theme.muted);
-  if (theme.headingFont) {
-    root.style.setProperty('--font-heading', `"${theme.headingFont}", system-ui, -apple-system, sans-serif`);
-  }
-  if (theme.bodyFont) {
-    root.style.setProperty('--font-body', `"${theme.bodyFont}", system-ui, -apple-system, sans-serif`);
-  }
-}
+// Theme applied via src/utils/theme.js
 
 function setMeta(id, val) {
   const el = document.getElementById(id);
@@ -84,7 +72,7 @@ async function bootstrap() {
   const content = await res.json();
   const loadedVersion = String(content._version || res.headers.get('X-Content-Version') || '');
 
-  applyTheme(content.theme);
+  applyThemeToDocument(content.theme);
   applySiteSettings(content.settings);
   reorderSections(content.sectionOrder);
 
@@ -200,6 +188,10 @@ async function bootstrap() {
       const bc = new BroadcastChannel('rawfrmemedia_reload');
       bc.onmessage = (event) => {
         if (event.data?.type === 'reload') triggerReloadIfNewer(event.data.version);
+      };
+      const themeBc = new BroadcastChannel('rawfrmemedia_theme');
+      themeBc.onmessage = (event) => {
+        if (event.data?.theme) applyThemeToDocument(event.data.theme, false);
       };
     }
   }
