@@ -9,6 +9,7 @@ import {
   FIREBASE_SERVICE_ACCOUNT,
   FIREBASE_DATABASE_URL,
   STORAGE_BUCKET,
+  IS_VERCEL,
 } from './config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -249,6 +250,10 @@ export async function saveUploadedWebp(webpBuffer) {
     });
     await file.makePublic();
     return `https://storage.googleapis.com/${STORAGE_BUCKET}/uploads/${filename}`;
+  }
+
+  if (IS_VERCEL) {
+    return `data:image/webp;base64,${webpBuffer.toString('base64')}`;
   }
 
   await fs.mkdir(UPLOADS_DIR, { recursive: true });

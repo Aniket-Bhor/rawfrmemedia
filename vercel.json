@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "data/defaultContent.json"
+      "includeFiles": "data/*.json"
     }
   },
   "rewrites": [
@@ -14,7 +14,6 @@
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/", "destination": "/admin.html" },
     { "source": "/privacy", "destination": "/legal.html" },
-    { "source": "/terms", "destination": "/legal.html" },
-    { "source": "/(.*)", "destination": "/404.html" }
+    { "source": "/terms", "destination": "/legal.html" }
   ]
 }
