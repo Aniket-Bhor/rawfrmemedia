@@ -1,10 +1,11 @@
-import { createIcons, LayoutDashboard, Layers, Mail, Palette, Settings, ExternalLink, LogOut, ArrowUp, ArrowDown, Trash2, Check, Eye, EyeOff, RotateCcw } from 'lucide';
+import { createIcons, LayoutDashboard, Layers, Mail, FileText, Palette, Settings, ExternalLink, LogOut, ArrowUp, ArrowDown, Trash2, Check, Eye, EyeOff, RotateCcw } from 'lucide';
 import { esc } from '../utils/dom.js';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
   { id: 'sections', label: 'Page Sections', icon: 'layers' },
   { id: 'enquiries', label: 'Enquiries', icon: 'mail' },
+  { id: 'legal', label: 'Legal', icon: 'file-text' },
   { id: 'design', label: 'Design', icon: 'palette' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
@@ -12,10 +13,14 @@ const NAV_ITEMS = [
 const SECTION_LABELS = {
   navbar: 'Navbar',
   hero: 'Hero',
+  about: 'About',
   services: 'Services',
+  whyChooseUs: 'Why Choose Us',
   portfolio: 'Portfolio',
+  process: 'Process',
   reviews: 'Reviews',
   stats: 'Stats',
+  faq: 'FAQ',
   cta: 'CTA',
   footer: 'Footer',
 };
@@ -56,7 +61,9 @@ async function api(url, options = {}) {
 }
 
 function getOrderedSections() {
-  const mid = Array.isArray(content?.sectionOrder) ? content.sectionOrder : ['hero', 'services', 'portfolio', 'reviews', 'stats', 'cta'];
+  const mid = Array.isArray(content?.sectionOrder)
+    ? content.sectionOrder
+    : ['hero', 'about', 'services', 'whyChooseUs', 'portfolio', 'process', 'reviews', 'stats', 'faq', 'cta'];
   return ['navbar', ...mid, 'footer'];
 }
 
@@ -88,6 +95,7 @@ async function loadAll() {
     api('/api/content', { cache: 'no-store' }),
     api('/api/enquiries', { cache: 'no-store' }).catch(() => []),
   ]);
+  if (c && typeof c === 'object') delete c._version;
   content = c;
   enquiries = Array.isArray(enq) ? enq : [];
   clearDirty();
@@ -105,7 +113,7 @@ function renderLogin(errorText = '') {
             <path d="M18 11L25 25H11L18 11Z" fill="#FDB913" />
           </svg>
           <div>
-            <h1 class="text-xl font-extrabold tracking-tight text-white">Pau<span class="text-[#FDB913]">Dru</span> Admin</h1>
+            <h1 class="text-xl font-extrabold tracking-tight text-white">RAWFRME<span class="text-[#FDB913]">MEDIA</span> Admin</h1>
             <p class="text-xs text-white/55">Sign in to manage your website</p>
           </div>
         </div>
@@ -308,6 +316,7 @@ function renderSectionEditor(secId) {
         `)}
         ${fieldGroup('Images', `
           ${fieldImage('hero.backgroundImage', 'Hero Background Image', s.backgroundImage)}
+          ${fieldText('hero.backgroundImageAlt', 'Image Alt Text (SEO)', s.backgroundImageAlt)}
         `)}
         ${fieldGroup('Buttons', `
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -322,6 +331,131 @@ function renderSectionEditor(secId) {
             ${fieldText('hero.showreelGoldWord', 'Showreel Gold Word', s.showreelGoldWord)}
           </div>
           ${fieldTextarea('hero.showreelDescription', 'Showreel Description (if no video)', s.showreelDescription, 2)}
+        `)}
+      </div>
+    `;
+  }
+
+  if (secId === 'about') {
+    return `
+      <div class="space-y-5">
+        ${fieldGroup('Text', `
+          ${fieldText('about.label', 'Section Label', s.label)}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${fieldText('about.heading', 'Heading', s.heading)}
+            ${fieldText('about.goldWord', 'Gold Word', s.goldWord)}
+          </div>
+          ${fieldTextarea('about.description', 'Paragraph', s.description, 4)}
+          <div class="pt-2 border-t border-white/10 space-y-3">
+            <p class="text-xs text-white/50">Optional Vision &amp; Mission boxes (hidden on the site while left blank)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${fieldText('about.visionTitle', 'Vision Heading', s.visionTitle)}
+              ${fieldText('about.missionTitle', 'Mission Heading', s.missionTitle)}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${fieldTextarea('about.visionText', 'Vision Text', s.visionText, 2)}
+              ${fieldTextarea('about.missionText', 'Mission Text', s.missionText, 2)}
+            </div>
+          </div>
+        `)}
+        ${fieldGroup('Images', `
+          ${fieldImage('about.image', 'About Image', s.image)}
+          ${fieldText('about.imageAlt', 'Image Alt Text (SEO)', s.imageAlt)}
+        `)}
+      </div>
+    `;
+  }
+
+  if (secId === 'whyChooseUs') {
+    const items = s.items || [];
+    return `
+      <div class="space-y-5">
+        ${fieldGroup('Text', `
+          ${fieldText('whyChooseUs.label', 'Section Label', s.label)}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${fieldText('whyChooseUs.heading', 'Heading', s.heading)}
+            ${fieldText('whyChooseUs.goldWord', 'Gold Word', s.goldWord)}
+          </div>
+        `)}
+        ${fieldGroup('Points', `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm text-white/75">Key reasons brands choose RAWFRMEMEDIA</span>
+            <button type="button" data-add="whyChooseUs.items" class="px-3 py-1.5 rounded-full bg-[#FDB913] text-[#0D0B09] text-xs font-bold cursor-pointer">+ Add Point</button>
+          </div>
+          <div class="space-y-3">
+            ${items.map((item, i) => `
+              <div class="rounded-lg bg-[#181512] border border-white/10 p-4 space-y-3">
+                <div class="flex items-center justify-between"><span class="text-xs font-bold text-[#FDB913]">Point #${i + 1}</span>${listControls('whyChooseUs.items', i, items.length)}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${fieldText(`whyChooseUs.items.${i}.title`, 'Title', item.title)}
+                  ${fieldText(`whyChooseUs.items.${i}.description`, 'Short Description', item.description)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `)}
+      </div>
+    `;
+  }
+
+  if (secId === 'process') {
+    const steps = s.steps || [];
+    return `
+      <div class="space-y-5">
+        ${fieldGroup('Text', `
+          ${fieldText('process.label', 'Section Label', s.label)}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${fieldText('process.heading', 'Heading', s.heading)}
+            ${fieldText('process.goldWord', 'Gold Word', s.goldWord)}
+          </div>
+        `)}
+        ${fieldGroup('Process Steps', `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm text-white/75">Numbered production steps</span>
+            <button type="button" data-add="process.steps" class="px-3 py-1.5 rounded-full bg-[#FDB913] text-[#0D0B09] text-xs font-bold cursor-pointer">+ Add Step</button>
+          </div>
+          <div class="space-y-3">
+            ${steps.map((st, i) => `
+              <div class="rounded-lg bg-[#181512] border border-white/10 p-4 space-y-3">
+                <div class="flex items-center justify-between"><span class="text-xs font-bold text-[#FDB913]">Step #${i + 1}</span>${listControls('process.steps', i, steps.length)}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  ${fieldText(`process.steps.${i}.number`, 'Number', st.number)}
+                  ${fieldText(`process.steps.${i}.title`, 'Title', st.title)}
+                  ${fieldText(`process.steps.${i}.description`, 'Description', st.description)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `)}
+      </div>
+    `;
+  }
+
+  if (secId === 'faq') {
+    const items = s.items || [];
+    return `
+      <div class="space-y-5">
+        ${fieldGroup('Text', `
+          ${fieldText('faq.label', 'Section Label', s.label)}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${fieldText('faq.heading', 'Heading', s.heading)}
+            ${fieldText('faq.goldWord', 'Gold Word', s.goldWord)}
+          </div>
+        `)}
+        ${fieldGroup('Questions & Answers', `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm text-white/75">Accordion FAQ items</span>
+            <button type="button" data-add="faq.items" class="px-3 py-1.5 rounded-full bg-[#FDB913] text-[#0D0B09] text-xs font-bold cursor-pointer">+ Add Question</button>
+          </div>
+          <div class="space-y-3">
+            ${items.map((item, i) => `
+              <div class="rounded-lg bg-[#181512] border border-white/10 p-4 space-y-3">
+                <div class="flex items-center justify-between"><span class="text-xs font-bold text-[#FDB913]">FAQ #${i + 1}</span>${listControls('faq.items', i, items.length)}</div>
+                ${fieldText(`faq.items.${i}.question`, 'Question', item.question)}
+                ${fieldTextarea(`faq.items.${i}.answer`, 'Answer', item.answer, 2)}
+              </div>
+            `).join('')}
+          </div>
         `)}
       </div>
     `;
@@ -366,6 +500,7 @@ function renderSectionEditor(secId) {
                   ])}
                 </div>
                 ${fieldImage(`services.items.${i}.image`, 'Card Background Photo', item.image)}
+                ${fieldText(`services.items.${i}.imageAlt`, 'Image Alt Text (SEO)', item.imageAlt || '')}
               </div>
             `).join('')}
           </div>
@@ -414,6 +549,7 @@ function renderSectionEditor(secId) {
                 ${fieldTextarea(`portfolio.items.${i}.description`, 'Project Description (shown in popup)', item.description || '', 2)}
                 ${fieldText(`portfolio.items.${i}.videoUrl`, 'Optional Video Link (YouTube or Vimeo)', item.videoUrl || '', 'Leave blank to show the large photo in the popup')}
                 ${fieldImage(`portfolio.items.${i}.image`, 'Project Image', item.image)}
+                ${fieldText(`portfolio.items.${i}.imageAlt`, 'Image Alt Text (SEO)', item.imageAlt || '')}
               </div>
             `).join('')}
           </div>
@@ -452,6 +588,7 @@ function renderSectionEditor(secId) {
                   ])}
                 </div>
                 ${fieldImage(`reviews.items.${i}.image`, 'Client Photo', item.image)}
+                ${fieldText(`reviews.items.${i}.imageAlt`, 'Image Alt Text (SEO)', item.imageAlt || '')}
               </div>
             `).join('')}
           </div>
@@ -466,6 +603,7 @@ function renderSectionEditor(secId) {
       <div class="space-y-5">
         ${fieldGroup('Images', `
           ${fieldImage('stats.backgroundImage', 'Left Lens Background Image', s.backgroundImage)}
+          ${fieldText('stats.backgroundImageAlt', 'Image Alt Text (SEO)', s.backgroundImageAlt || '')}
         `)}
         ${fieldGroup('Text & Numbers', `
           <div class="flex items-center justify-between mb-2">
@@ -504,9 +642,11 @@ function renderSectionEditor(secId) {
             ${fieldText('cta.goldWord', 'Gold Word', s.goldWord)}
           </div>
           ${fieldTextarea('cta.description', 'Paragraph', s.description, 2)}
+          ${fieldText('cta.quoteNote', 'Quote Note', s.quoteNote || '')}
         `)}
         ${fieldGroup('Images', `
           ${fieldImage('cta.backgroundImage', 'Left Background Image', s.backgroundImage)}
+          ${fieldText('cta.backgroundImageAlt', 'Image Alt Text (SEO)', s.backgroundImageAlt || '')}
         `)}
         ${fieldGroup('Buttons & Social Links', `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -589,7 +729,7 @@ function renderMainArea() {
           </div>
           <div class="rounded-[12px] bg-[#100E0C] border border-white/10 p-5">
             <p class="text-xs font-semibold uppercase tracking-wider text-white/55">Visible Sections</p>
-            <p class="text-4xl font-black text-white mt-2">${getOrderedSections().filter((id) => content[id]?.visible !== false).length} / 8</p>
+            <p class="text-4xl font-black text-white mt-2">${getOrderedSections().filter((id) => content[id]?.visible !== false).length} / ${getOrderedSections().length}</p>
             <button type="button" data-nav="sections" class="mt-3 text-xs font-semibold text-white/80 hover:text-[#FDB913] cursor-pointer">Edit Page Sections →</button>
           </div>
           <div class="rounded-[12px] bg-[#100E0C] border border-white/10 p-5">
@@ -720,9 +860,64 @@ function renderMainArea() {
                   </div>
                 </div>
                 <p class="text-sm text-white/85 bg-[#181512] rounded-lg p-3.5 border border-white/5">${esc(e.message)}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs text-white/75">
+                  ${e.company ? `<div><span class="text-white/45">Company/Brand:</span> ${esc(e.company)}</div>` : ''}
+                  ${e.service ? `<div><span class="text-white/45">Service:</span> ${esc(e.service)}</div>` : ''}
+                  ${e.websiteLink ? `<div><span class="text-white/45">Link:</span> <a href="${esc(e.websiteLink)}" target="_blank" rel="noopener noreferrer" class="text-[#FDB913] underline">${esc(e.websiteLink)}</a></div>` : ''}
+                  ${e.budget ? `<div><span class="text-white/45">Budget:</span> ${esc(e.budget)}</div>` : ''}
+                  ${e.deliveryDate ? `<div><span class="text-white/45">Expected Date:</span> ${esc(e.deliveryDate)}</div>` : ''}
+                  ${e.location ? `<div><span class="text-white/45">Location:</span> ${esc(e.location)}</div>` : ''}
+                  ${e.referral ? `<div><span class="text-white/45">Heard via:</span> ${esc(e.referral)}</div>` : ''}
+                  <div><span class="text-white/45">Consent:</span> ${e.consent ? 'Agreed to be contacted' : 'Not recorded'}</div>
+                </div>
               </div>
             `).join('')
         }
+      </div>
+    `;
+  }
+
+  if (activeNav === 'legal') {
+    const lg = content.legal || {};
+    const pSecs = lg.privacySections || [];
+    const tSecs = lg.termsSections || [];
+    return `
+      <div class="space-y-6">
+        ${fieldGroup('Privacy Policy (/privacy)', `
+          ${fieldText('legal.privacyDraftNote', 'Draft Notice', lg.privacyDraftNote || '')}
+          ${fieldText('legal.privacyTitle', 'Page Heading', lg.privacyTitle || 'Privacy Policy')}
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-sm font-semibold text-white">Policy Sections</span>
+            <button type="button" data-add="legal.privacySections" class="px-3 py-1.5 rounded-full bg-[#FDB913] text-[#0D0B09] text-xs font-bold cursor-pointer">+ Add Section</button>
+          </div>
+          <div class="space-y-3">
+            ${pSecs.map((sec, i) => `
+              <div class="rounded-lg bg-[#181512] border border-white/10 p-4 space-y-3">
+                <div class="flex items-center justify-between"><span class="text-xs font-bold text-[#FDB913]">Section #${i + 1}</span>${listControls('legal.privacySections', i, pSecs.length)}</div>
+                ${fieldText(`legal.privacySections.${i}.heading`, 'Heading', sec.heading)}
+                ${fieldTextarea(`legal.privacySections.${i}.body`, 'Content', sec.body, 3)}
+              </div>
+            `).join('')}
+          </div>
+        `)}
+
+        ${fieldGroup('Terms & Conditions (/terms)', `
+          ${fieldText('legal.termsDraftNote', 'Draft Notice', lg.termsDraftNote || '')}
+          ${fieldText('legal.termsTitle', 'Page Heading', lg.termsTitle || 'Terms & Conditions')}
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-sm font-semibold text-white">Terms Sections</span>
+            <button type="button" data-add="legal.termsSections" class="px-3 py-1.5 rounded-full bg-[#FDB913] text-[#0D0B09] text-xs font-bold cursor-pointer">+ Add Section</button>
+          </div>
+          <div class="space-y-3">
+            ${tSecs.map((sec, i) => `
+              <div class="rounded-lg bg-[#181512] border border-white/10 p-4 space-y-3">
+                <div class="flex items-center justify-between"><span class="text-xs font-bold text-[#FDB913]">Section #${i + 1}</span>${listControls('legal.termsSections', i, tSecs.length)}</div>
+                ${fieldText(`legal.termsSections.${i}.heading`, 'Heading', sec.heading)}
+                ${fieldTextarea(`legal.termsSections.${i}.body`, 'Content', sec.body, 3)}
+              </div>
+            `).join('')}
+          </div>
+        `)}
       </div>
     `;
   }
@@ -769,20 +964,25 @@ function renderMainArea() {
         ${fieldGroup('Text & SEO', `
           ${fieldText('settings.pageTitle', 'Page Title', st.pageTitle)}
           ${fieldTextarea('settings.metaDescription', 'Meta Description', st.metaDescription, 2, 'Shown in search engine results')}
+          ${fieldText('settings.siteUrl', 'Website Domain (for sitemap.xml & robots.txt)', st.siteUrl || '', 'Example: https://rawfrmemedia.com')}
         `)}
-        ${fieldGroup('Images (Logo & Favicon)', `
-          ${fieldImage('settings.logo', 'Site Logo', st.logo, 'Leave blank to use the default PauDru triangle icon.')}
+        ${fieldGroup('Images (Logo, Favicon & Social Share)', `
+          ${fieldImage('settings.logo', 'Site Logo', st.logo, 'Leave blank to use the default RAWFRMEMEDIA triangle icon.')}
+          ${fieldText('settings.logoAlt', 'Logo Alt Text (SEO)', st.logoAlt || '')}
           ${fieldImage('settings.favicon', 'Browser Tab Favicon', st.favicon, 'Square PNG or WebP icon.')}
+          ${fieldImage('settings.shareImage', 'Social Share Image (Open Graph / Twitter)', st.shareImage || '')}
+          ${fieldText('settings.shareImageAlt', 'Share Image Alt Text (SEO)', st.shareImageAlt || '')}
         `)}
         ${fieldGroup('Floating WhatsApp Button', `
           ${fieldToggle('settings.whatsappEnabled', 'Show Floating WhatsApp Button', st.whatsappEnabled !== false)}
           ${fieldText('settings.whatsappNumber', 'WhatsApp Number (with country code)', st.whatsappNumber, 'Example: +91 98765 43210')}
         `)}
         ${fieldGroup('Business Details (shown in Footer if filled)', `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             ${fieldText('settings.business.email', 'Business Email', biz.email)}
             ${fieldText('settings.business.phone', 'Business Phone', biz.phone)}
             ${fieldText('settings.business.address', 'Business Address', biz.address)}
+            ${fieldText('settings.business.hours', 'Working Hours', biz.hours)}
           </div>
         `)}
       </div>
@@ -806,7 +1006,7 @@ function renderApp() {
             <path d="M18 3L33 30H3L18 3Z" stroke="#FDB913" stroke-width="2.5" stroke-linejoin="round" />
             <path d="M18 11L25 25H11L18 11Z" fill="#FDB913" />
           </svg>
-          <span class="font-extrabold text-base sm:text-lg truncate">Pau<span class="text-[#FDB913]">Dru</span></span>
+          <span class="font-extrabold text-base sm:text-lg truncate">RAWFRME<span class="text-[#FDB913]">MEDIA</span></span>
           <span id="unsaved-badge" class="${isDirty ? '' : 'hidden'} rounded-full bg-amber-500/20 border border-amber-400/50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 shrink-0">
             Unsaved
           </span>
@@ -893,7 +1093,7 @@ function renderApp() {
   `;
 
   createIcons({
-    icons: { LayoutDashboard, Layers, Mail, Palette, Settings, ExternalLink, LogOut, ArrowUp, ArrowDown, Trash2, Check, Eye, EyeOff, RotateCcw },
+    icons: { LayoutDashboard, Layers, Mail, FileText, Palette, Settings, ExternalLink, LogOut, ArrowUp, ArrowDown, Trash2, Check, Eye, EyeOff, RotateCcw },
   });
 
   bindEvents();
@@ -1021,11 +1221,15 @@ function bindEvents() {
       const arr = getByPath(content, arrayPath);
       if (!Array.isArray(arr)) return;
       if (arrayPath.endsWith('.links')) arr.push({ label: 'New Link', href: '#hero' });
-      else if (arrayPath === 'services.items') arr.push({ title: 'New Service', subtitle: 'Tagline here.', image: '', iconType: 'camera' });
-      else if (arrayPath === 'portfolio.items') arr.push({ title: 'New Project', category: 'Campaign', description: '', image: '', videoUrl: '', fx: 'none' });
-      else if (arrayPath === 'reviews.items') arr.push({ quote: 'Great experience!', name: 'Client Name', role: 'Company', image: '', stars: 5 });
+      else if (arrayPath === 'services.items') arr.push({ title: 'New Service', subtitle: 'Tagline here.', image: '', imageAlt: '', iconType: 'camera' });
+      else if (arrayPath === 'whyChooseUs.items') arr.push({ title: 'New Point', description: 'Short description.' });
+      else if (arrayPath === 'portfolio.items') arr.push({ title: 'New Project', category: 'Campaign', description: '', image: '', imageAlt: '', videoUrl: '', fx: 'none' });
+      else if (arrayPath === 'process.steps') arr.push({ number: String(arr.length + 1).padStart(2, '0'), title: 'New Step', description: 'Step description.' });
+      else if (arrayPath === 'reviews.items') arr.push({ quote: 'Great experience!', name: 'Client Name', role: 'Company', image: '', imageAlt: '', stars: 5 });
       else if (arrayPath === 'stats.items') arr.push({ value: 50, suffix: '+', label: 'New Metric', iconType: 'rocket' });
-      else if (arrayPath === 'cta.socials') arr.push({ platform: 'instagram', label: 'Instagram', url: 'https://instagram.com' });
+      else if (arrayPath === 'faq.items') arr.push({ question: 'New question?', answer: 'Answer here.' });
+      else if (arrayPath === 'cta.socials') arr.push({ platform: 'instagram', label: 'Instagram', url: '' });
+      else if (arrayPath === 'legal.privacySections' || arrayPath === 'legal.termsSections') arr.push({ heading: 'New Section', body: 'Details here.' });
       markDirty();
       renderApp();
     });
@@ -1106,15 +1310,15 @@ function bindEvents() {
 
   document.getElementById('save-all-btn')?.addEventListener('click', async () => {
     try {
-      await api('/api/content', {
+      const res = await api('/api/content', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(content),
       });
       clearDirty();
       if ('BroadcastChannel' in window) {
-        const bc = new BroadcastChannel('paudru_reload');
-        bc.postMessage({ type: 'reload' });
+        const bc = new BroadcastChannel('rawfrmemedia_reload');
+        bc.postMessage({ type: 'reload', version: res.version });
         bc.close();
       }
       statusMsg = { type: 'success', text: 'Saved! Open website tabs have been updated.' };

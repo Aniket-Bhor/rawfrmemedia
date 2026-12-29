@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { esc, hasText } from '../utils/dom.js';
 import { openPortfolioModal } from './popups.js';
+import { animateSectionCards } from '../utils/animate.js';
 
 function renderTileFX(fx, smokeEnabled) {
   if (!smokeEnabled) return '';
@@ -48,7 +49,7 @@ function renderCard(project, index, isFeatured, smokeEnabled) {
         hasImg
           ? `<img
               src="${esc(project.image)}"
-              alt="${esc(project.title || '')}"
+              alt="${esc(project.imageAlt || project.title || '')}"
               loading="lazy"
               class="w-full h-full object-cover absolute inset-0"
             />`
@@ -110,7 +111,7 @@ export function initPortfolio(data = {}, ctx = {}) {
   const smokeEnabled = ctx.effects?.smokeSteam !== false;
 
   section.innerHTML = `
-    <div class="container-paudru relative z-10">
+    <div class="container-rawfrmemedia relative z-10">
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
         <div>
           ${
@@ -164,7 +165,7 @@ export function initPortfolio(data = {}, ctx = {}) {
 
       ${
         items.length > 0
-          ? `<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          ? `<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               ${
                 featured
                   ? `<div class="${rest.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} portfolio-featured-wrap">
@@ -214,11 +215,6 @@ export function initPortfolio(data = {}, ctx = {}) {
     });
   }
 
-  const tl = gsap.timeline({ scrollTrigger: { trigger: section, start: 'top 85%', once: true } });
-  const featEl = section.querySelector('.portfolio-featured-wrap');
-  const stackEls = section.querySelectorAll('.portfolio-stack-item');
-  if (featEl) tl.from(featEl, { y: 44, opacity: 0, duration: 0.8, ease: 'power3.out' });
-  if (stackEls.length) {
-    tl.from(stackEls, { y: 38, opacity: 0, duration: 0.65, stagger: 0.14, ease: 'power3.out' }, featEl ? '-=0.4' : 0);
-  }
+  const allTiles = section.querySelectorAll('.portfolio-featured-wrap, .portfolio-stack-item');
+  animateSectionCards(section, allTiles, ctx.reducedMotion, { y: 32, stagger: 0.1 });
 }

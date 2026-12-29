@@ -13,7 +13,14 @@ export function initFooter(data = {}, ctx = {}, socials = []) {
   footer.style.backgroundColor = 'var(--color-black)';
   footer.style.color = 'var(--color-white)';
 
-  const links = Array.isArray(data.links) ? data.links.filter((l) => hasText(l.label)) : [];
+  const isLinkVisible = (href) => {
+    if (!href || !href.startsWith('#') || href === '#contact') return true;
+    const id = href.slice(1);
+    return ctx.sectionVisible?.[id] !== false;
+  };
+  const links = Array.isArray(data.links)
+    ? data.links.filter((l) => hasText(l.label) && isLinkVisible(l.href))
+    : [];
   const hasLogoImg = hasText(ctx.settings?.logo);
   const hasBrand = hasLogoImg || hasText(data.brandMain) || hasText(data.brandGold) || hasText(data.brandSub);
   const hasCopy = hasText(data.copyright);
@@ -22,18 +29,19 @@ export function initFooter(data = {}, ctx = {}, socials = []) {
   const hasEmail = hasText(biz.email);
   const hasPhone = hasText(biz.phone);
   const hasAddress = hasText(biz.address);
-  const hasBiz = hasEmail || hasPhone || hasAddress;
+  const hasHours = hasText(biz.hours);
+  const hasBiz = hasEmail || hasPhone || hasAddress || hasHours;
   const activeSocials = Array.isArray(socials) ? socials.filter((s) => hasText(s.url)) : [];
 
   const logoGraphic = hasLogoImg
-    ? `<img src="${esc(ctx.settings.logo)}" alt="${esc(data.brandMain || 'Logo')}" class="h-8 w-auto object-contain" />`
+    ? `<img src="${esc(ctx.settings.logo)}" alt="${esc(ctx.settings?.logoAlt || data.brandMain || 'Logo')}" class="h-8 w-auto object-contain" />`
     : `<svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-hidden="true">
         <path d="M18 3L33 30H3L18 3Z" stroke="var(--color-gold)" stroke-width="2.5" stroke-linejoin="round" />
         <path d="M18 11L25 25H11L18 11Z" fill="var(--color-gold)" />
       </svg>`;
 
   footer.innerHTML = `
-    <div class="container-paudru py-12 space-y-6">
+    <div class="container-rawfrmemedia py-12 space-y-6">
       <div class="flex flex-col md:flex-row items-center justify-between gap-8">
         ${
           hasBrand
@@ -72,10 +80,19 @@ export function initFooter(data = {}, ctx = {}, socials = []) {
 
         ${
           hasCopy
-            ? `<p class="text-xs text-center md:text-right" style="color: color-mix(in srgb, var(--color-white) 55%, transparent)">
-                ${esc(data.copyright)}
-              </p>`
-            : '<span></span>'
+            ? `<div class="text-xs text-center md:text-right space-y-1" style="color: color-mix(in srgb, var(--color-white) 55%, transparent)">
+                <p>${esc(data.copyright)}</p>
+                <div class="flex items-center justify-center md:justify-end gap-3">
+                  <a href="/privacy" class="hover:text-[var(--color-gold)] transition-colors">Privacy Policy</a>
+                  <span aria-hidden="true">•</span>
+                  <a href="/terms" class="hover:text-[var(--color-gold)] transition-colors">Terms</a>
+                </div>
+              </div>`
+            : `<div class="text-xs flex items-center gap-3" style="color: color-mix(in srgb, var(--color-white) 55%, transparent)">
+                <a href="/privacy" class="hover:text-[var(--color-gold)] transition-colors">Privacy Policy</a>
+                <span aria-hidden="true">•</span>
+                <a href="/terms" class="hover:text-[var(--color-gold)] transition-colors">Terms</a>
+              </div>`
         }
       </div>
 
@@ -88,6 +105,7 @@ export function initFooter(data = {}, ctx = {}, socials = []) {
                       ${hasEmail ? `<a href="mailto:${esc(biz.email)}" class="hover:text-[var(--color-gold)] transition-colors">${esc(biz.email)}</a>` : ''}
                       ${hasPhone ? `<a href="tel:${esc(biz.phone.replace(/\s+/g, ''))}" class="hover:text-[var(--color-gold)] transition-colors">${esc(biz.phone)}</a>` : ''}
                       ${hasAddress ? `<span>${esc(biz.address)}</span>` : ''}
+                      ${hasHours ? `<span>${esc(biz.hours)}</span>` : ''}
                     </div>`
                   : '<span></span>'
               }

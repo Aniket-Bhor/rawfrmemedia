@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { esc, hasText } from '../utils/dom.js';
+import { animateSectionCards } from '../utils/animate.js';
 
 function getServiceIcon(type) {
   switch (type) {
@@ -64,7 +65,7 @@ export function initServices(data = {}, ctx = {}) {
   const hasCta = hasText(data.ctaText);
 
   section.innerHTML = `
-    <div class="container-paudru relative z-10">
+    <div class="container-rawfrmemedia relative z-10">
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
         <div>
           ${
@@ -103,7 +104,7 @@ export function initServices(data = {}, ctx = {}) {
 
       ${
         items.length > 0
-          ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+          ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 items-stretch">
               ${items
                 .map(
                   (item) => `
@@ -112,7 +113,7 @@ export function initServices(data = {}, ctx = {}) {
                     hasText(item.image)
                       ? `<img
                           src="${esc(item.image)}"
-                          alt=""
+                          alt="${esc(item.imageAlt || '')}"
                           loading="lazy"
                           class="service-bg-photo absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-700 pointer-events-none"
                         />`
@@ -181,16 +182,7 @@ export function initServices(data = {}, ctx = {}) {
     },
   });
 
-  if (cards.length) {
-    gsap.from(cards, {
-      y: 40,
-      opacity: 0,
-      duration: 0.75,
-      stagger: 0.1,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: section, start: 'top 85%', once: true },
-    });
-  }
+  animateSectionCards(section, cards, ctx.reducedMotion, { y: 32, stagger: 0.08 });
 
   const drawPaths = section.querySelectorAll('.svg-draw');
   drawPaths.forEach((p) => {

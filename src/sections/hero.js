@@ -35,7 +35,7 @@ export function initHero(data = {}, ctx = {}) {
         hasBg
           ? `<img
               src="${esc(data.backgroundImage)}"
-              alt=""
+              alt="${esc(data.backgroundImageAlt || '')}"
               class="hero-bg-img w-full h-[114%] -top-[7%] relative object-cover object-center opacity-75"
             />`
           : ''
@@ -68,7 +68,7 @@ export function initHero(data = {}, ctx = {}) {
         : ''
     }
 
-    <div class="container-paudru relative z-10 pt-28 pb-20 md:py-28">
+    <div class="container-rawfrmemedia relative z-10 pt-28 pb-20 md:py-28">
       <div class="max-w-2xl">
         ${
           hasLabel
@@ -178,7 +178,7 @@ export function initHero(data = {}, ctx = {}) {
         <div class="relative aspect-video rounded-[12px] overflow-hidden bg-black border border-white/10 flex items-center justify-center">
           ${
             playing && embedUrl
-              ? `<iframe src="${esc(embedUrl)}" title="PauDru Showreel" class="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
+              ? `<iframe src="${esc(embedUrl)}" title="RAWFRMEMEDIA Showreel" class="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
               : `${hasBg ? `<img src="${esc(data.backgroundImage)}" alt="" class="w-full h-full object-cover opacity-50" />` : ''}
                  <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col items-center justify-center text-center p-6">
                    ${

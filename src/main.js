@@ -4,15 +4,23 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import { initNavbar } from './sections/navbar.js';
 import { initHero } from './sections/hero.js';
+import { initAbout } from './sections/about.js';
 import { initServices } from './sections/services.js';
+import { initWhyChooseUs } from './sections/whyChooseUs.js';
 import { initPortfolio } from './sections/portfolio.js';
+import { initProcess } from './sections/process.js';
 import { initReviews } from './sections/reviews.js';
 import { initStats } from './sections/stats.js';
+import { initFAQ } from './sections/faq.js';
 import { initCTA } from './sections/cta.js';
 import { initFooter } from './sections/footer.js';
 import { initPopupsAndWhatsApp, openContactModal } from './sections/popups.js';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const REORDERABLE_SECTIONS = [
+  'hero', 'about', 'services', 'whyChooseUs', 'portfolio', 'process', 'reviews', 'stats', 'faq', 'cta',
+];
 
 function applyTheme(theme = {}) {
   const root = document.documentElement;
@@ -29,11 +37,28 @@ function applyTheme(theme = {}) {
   }
 }
 
+function setMeta(id, val) {
+  const el = document.getElementById(id);
+  if (el && typeof val === 'string') el.setAttribute('content', val);
+}
+
 function applySiteSettings(settings = {}) {
-  if (settings.pageTitle) document.title = settings.pageTitle;
-  const metaDesc = document.getElementById('site-description');
-  if (metaDesc && typeof settings.metaDescription === 'string') {
-    metaDesc.setAttribute('content', settings.metaDescription);
+  if (settings.pageTitle) {
+    document.title = settings.pageTitle;
+    setMeta('og-title', settings.pageTitle);
+    setMeta('tw-title', settings.pageTitle);
+  }
+  if (typeof settings.metaDescription === 'string') {
+    setMeta('site-description', settings.metaDescription);
+    setMeta('og-description', settings.metaDescription);
+    setMeta('tw-description', settings.metaDescription);
+  }
+  if (settings.shareImage) {
+    setMeta('og-image', settings.shareImage);
+    setMeta('tw-image', settings.shareImage);
+  }
+  if (settings.siteUrl) {
+    setMeta('og-url', settings.siteUrl);
   }
   const favicon = document.getElementById('site-favicon');
   if (favicon && settings.favicon) {
@@ -44,9 +69,8 @@ function applySiteSettings(settings = {}) {
 function reorderSections(order = []) {
   const main = document.getElementById('main-sections');
   if (!main || !Array.isArray(order)) return;
-  const valid = ['hero', 'services', 'portfolio', 'reviews', 'stats', 'cta'];
-  const finalOrder = [...order.filter((id) => valid.includes(id))];
-  valid.forEach((id) => {
+  const finalOrder = [...order.filter((id) => REORDERABLE_SECTIONS.includes(id))];
+  REORDERABLE_SECTIONS.forEach((id) => {
     if (!finalOrder.includes(id)) finalOrder.push(id);
   });
   finalOrder.forEach((id) => {
@@ -58,6 +82,7 @@ function reorderSections(order = []) {
 async function bootstrap() {
   const res = await fetch('/api/content', { cache: 'no-store' });
   const content = await res.json();
+  const loadedVersion = String(content._version || res.headers.get('X-Content-Version') || '');
 
   applyTheme(content.theme);
   applySiteSettings(content.settings);
@@ -66,6 +91,12 @@ async function bootstrap() {
   const systemReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fx = content.effects || {};
   const animationsEnabled = !systemReduced && fx.allAnimations !== false;
+
+  const sectionVisible = {};
+  REORDERABLE_SECTIONS.forEach((id) => {
+    sectionVisible[id] = content[id]?.visible !== false;
+  });
+
   const ctx = {
     reducedMotion: !animationsEnabled,
     effects: {
@@ -79,6 +110,7 @@ async function bootstrap() {
     },
     theme: content.theme || {},
     settings: content.settings || {},
+    sectionVisible,
   };
 
   let lenis = null;
@@ -98,19 +130,21 @@ async function bootstrap() {
 
   initNavbar(content.navbar, ctx);
   initHero(content.hero, ctx);
+  initAbout(content.about, ctx);
   initServices(content.services, ctx);
+  initWhyChooseUs(content.whyChooseUs, ctx);
   initPortfolio(content.portfolio, ctx);
+  initProcess(content.process, ctx);
   initReviews(content.reviews, ctx);
   initStats(content.stats, ctx);
+  initFAQ(content.faq, ctx);
   initCTA(content.cta, ctx);
   initFooter(content.footer, ctx, content.cta?.socials);
-  initPopupsAndWhatsApp(content.settings);
+  initPopupsAndWhatsApp(content.settings, content.services?.items);
 
-  // Reveal main without FOUC / layout jump
   const main = document.getElementById('main-sections');
   if (main) main.classList.remove('opacity-0');
 
-  // Wire anchor links + #contact popup triggers
   document.querySelectorAll('a[href^="#"], a[href^="mailto:"]').forEach((anchor) => {
     anchor.addEventListener('click', (e) => {
       const targetId = anchor.getAttribute('href');
@@ -134,25 +168,40 @@ async function bootstrap() {
 
   ScrollTrigger.refresh();
   window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+  document.fonts?.ready?.then(() => ScrollTrigger.refresh());
+  document.querySelectorAll('img').forEach((img) => {
+    if (!img.complete) {
+      img.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+    }
+  });
 
-  if ('EventSource' in window) {
-    const es = new EventSource('/api/events');
-    es.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg.type === 'reload') window.location.reload();
-      } catch {
-        // ignore
-      }
+  if (!window.location.pathname.startsWith('/admin')) {
+    let reloading = false;
+    const triggerReloadIfNewer = (nextVersion) => {
+      if (reloading || !nextVersion || String(nextVersion) === loadedVersion) return;
+      reloading = true;
+      window.location.reload();
     };
-    es.onerror = () => es.close();
-  }
 
-  if ('BroadcastChannel' in window) {
-    const bc = new BroadcastChannel('paudru_reload');
-    bc.onmessage = (event) => {
-      if (event.data?.type === 'reload') window.location.reload();
-    };
+    if ('EventSource' in window) {
+      const es = new EventSource('/api/events');
+      es.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'reload') triggerReloadIfNewer(msg.version);
+        } catch {
+          // ignore
+        }
+      };
+      es.onerror = () => es.close();
+    }
+
+    if ('BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('rawfrmemedia_reload');
+      bc.onmessage = (event) => {
+        if (event.data?.type === 'reload') triggerReloadIfNewer(event.data.version);
+      };
+    }
   }
 }
 

@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { esc, hasText, hexToRgb } from '../utils/dom.js';
+import { animateSectionCards } from '../utils/animate.js';
 
 function getStatIcon(type) {
   switch (type) {
@@ -61,7 +62,7 @@ export function initStats(data = {}, ctx = {}) {
       hasBg
         ? `<img
             src="${esc(data.backgroundImage)}"
-            alt=""
+            alt="${esc(data.backgroundImageAlt || '')}"
             loading="lazy"
             class="absolute left-0 top-0 h-full w-full md:w-1/2 object-cover opacity-25 pointer-events-none select-none"
           />`
@@ -70,10 +71,10 @@ export function initStats(data = {}, ctx = {}) {
     <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to right, color-mix(in srgb, var(--color-black) 40%, transparent), color-mix(in srgb, var(--color-black) 85%, transparent), var(--color-black))"></div>
     <canvas id="stats-canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
 
-    <div class="container-paudru relative z-10">
+    <div class="container-rawfrmemedia relative z-10">
       ${
         items.length > 0
-          ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+          ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10 items-stretch">
               ${items
                 .map(
                   (stat) => `
@@ -197,16 +198,7 @@ export function initStats(data = {}, ctx = {}) {
   }
 
   const statItems = section.querySelectorAll('.stat-item');
-  if (statItems.length) {
-    gsap.from(statItems, {
-      y: 36,
-      opacity: 0,
-      duration: 0.7,
-      stagger: 0.12,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: section, start: 'top 85%', once: true },
-    });
-  }
+  animateSectionCards(section, statItems, ctx.reducedMotion, { y: 30, stagger: 0.08 });
 
   ScrollTrigger.create({
     trigger: section,

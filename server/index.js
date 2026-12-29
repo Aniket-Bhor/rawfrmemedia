@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import multer from 'multer';
@@ -8,9 +7,17 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  UPLOADS_DIR,
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+  PORT,
+  SESSION_SECRET,
   IS_VERCEL,
+  IS_PROD,
+} from './config.js';
+import {
+  UPLOADS_DIR,
   getDefaultContent,
+  getContentVersion,
   readContent,
   writeContent,
   readEnquiries,
@@ -22,11 +29,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
-const PORT = Number(process.env.PORT || 3001);
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const SESSION_SECRET = process.env.SESSION_SECRET || ADMIN_PASSWORD || 'paudru-fallback-secret';
-const COOKIE_NAME = 'paudru_session';
+const COOKIE_NAME = 'rawfrmemedia_session';
 
 const sseClients = new Set();
 const enquiryRateLimit = new Map();
@@ -57,9 +60,9 @@ function verifySession(token) {
   }
 }
 
-function broadcastReload() {
+function broadcastReload(version) {
   for (const res of sseClients) {
-    res.write(`data: ${JSON.stringify({ type: 'reload', ts: Date.now() })}\n\n`);
+    res.write(`data: ${JSON.stringify({ type: 'reload', version })}\n\n`);
   }
 }
 
@@ -86,6 +89,8 @@ const app = express();
 app.use(express.json({ limit: '4mb' }));
 app.use(cookieParser());
 
+app.use(['/server', '/data'], (_req, res) => res.status(404).end());
+
 if (!IS_VERCEL) {
   app.use('/uploads', express.static(UPLOADS_DIR));
 }
@@ -93,8 +98,9 @@ if (!IS_VERCEL) {
 app.get('/api/content', async (_req, res) => {
   try {
     res.setHeader('Cache-Control', 'no-store');
-    const content = await readContent();
-    res.json(content);
+    const [content, version] = await Promise.all([readContent(), getContentVersion()]);
+    res.setHeader('X-Content-Version', version);
+    res.json({ ...content, _version: version });
   } catch {
     res.status(500).json({ error: 'Failed to load content.' });
   }
@@ -136,7 +142,7 @@ app.post('/api/auth/login', (req, res) => {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production' || IS_VERCEL,
+    secure: IS_PROD || IS_VERCEL,
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
@@ -155,9 +161,9 @@ app.put('/api/content', requireAuth, async (req, res) => {
     if (!payload || typeof payload !== 'object') {
       return res.status(400).json({ error: 'Invalid content payload.' });
     }
-    await writeContent(payload);
-    broadcastReload();
-    res.json({ ok: true, data: payload });
+    const version = await writeContent(payload);
+    broadcastReload(version);
+    res.json({ ok: true, version, data: payload });
   } catch {
     res.status(500).json({ error: 'Failed to save changes.' });
   }
@@ -167,17 +173,18 @@ app.put('/api/content/:section', requireAuth, async (req, res) => {
   try {
     const { section } = req.params;
     const allowedSections = [
-      'sectionOrder', 'settings', 'navbar', 'hero', 'services',
-      'portfolio', 'reviews', 'stats', 'cta', 'footer', 'theme', 'effects',
+      'sectionOrder', 'settings', 'navbar', 'hero', 'about', 'services',
+      'whyChooseUs', 'portfolio', 'process', 'reviews', 'stats', 'faq',
+      'cta', 'footer', 'legal', 'theme', 'effects',
     ];
     if (!allowedSections.includes(section)) {
       return res.status(400).json({ error: 'Invalid section.' });
     }
     const current = await readContent();
     current[section] = req.body;
-    await writeContent(current);
-    broadcastReload();
-    res.json({ ok: true, data: current[section] });
+    const version = await writeContent(current);
+    broadcastReload(version);
+    res.json({ ok: true, version, data: current[section] });
   } catch {
     res.status(500).json({ error: 'Failed to save changes.' });
   }
@@ -192,9 +199,9 @@ app.post('/api/content/:section/reset', requireAuth, async (req, res) => {
     }
     const current = await readContent();
     current[section] = defContent[section];
-    await writeContent(current);
-    broadcastReload();
-    res.json({ ok: true, data: current[section] });
+    const version = await writeContent(current);
+    broadcastReload(version);
+    res.json({ ok: true, version, data: current[section] });
   } catch {
     res.status(500).json({ error: 'Failed to reset section.' });
   }
@@ -202,7 +209,23 @@ app.post('/api/content/:section/reset', requireAuth, async (req, res) => {
 
 app.post('/api/enquiries', async (req, res) => {
   try {
-    const { name, email, phone, message, website, elapsedMs } = req.body || {};
+    const {
+      name,
+      company,
+      email,
+      phone,
+      websiteLink,
+      service,
+      message,
+      budget,
+      deliveryDate,
+      location,
+      referral,
+      consent,
+      website,
+      elapsedMs,
+    } = req.body || {};
+
     if (typeof website === 'string' && website.trim().length > 0) {
       return res.status(400).json({ error: 'Invalid submission.' });
     }
@@ -219,23 +242,41 @@ app.post('/api/enquiries', async (req, res) => {
     recent.push(now);
     enquiryRateLimit.set(ip, recent);
 
-    const cleanName = typeof name === 'string' ? name.trim() : '';
-    const cleanEmail = typeof email === 'string' ? email.trim() : '';
-    const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
-    const cleanMsg = typeof message === 'string' ? message.trim() : '';
+    const clean = (v) => (typeof v === 'string' ? v.trim() : '');
+    const cleanName = clean(name);
+    const cleanCompany = clean(company);
+    const cleanEmail = clean(email);
+    const cleanPhone = clean(phone);
+    const cleanWebsiteLink = clean(websiteLink);
+    const cleanService = clean(service);
+    const cleanMsg = clean(message);
+    const cleanBudget = clean(budget);
+    const cleanDate = clean(deliveryDate);
+    const cleanLocation = clean(location);
+    const cleanReferral = clean(referral);
 
     if (cleanName.length < 2) return res.status(400).json({ error: 'Please enter your name.' });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return res.status(400).json({ error: 'Please enter a valid email address.' });
-    if (cleanPhone.length < 6) return res.status(400).json({ error: 'Please enter a valid phone number.' });
-    if (cleanMsg.length < 5) return res.status(400).json({ error: 'Please enter a short message.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return res.status(400).json({ error: 'Please enter a valid work email.' });
+    if (cleanPhone.length < 6) return res.status(400).json({ error: 'Please enter a valid phone / WhatsApp number.' });
+    if (!cleanService) return res.status(400).json({ error: 'Please select a service.' });
+    if (cleanMsg.length < 5) return res.status(400).json({ error: 'Please enter a short project brief.' });
+    if (consent !== true) return res.status(400).json({ error: 'Please agree to be contacted about your enquiry.' });
 
     const enquiries = await readEnquiries();
     enquiries.unshift({
       id: crypto.randomUUID(),
       name: cleanName,
+      company: cleanCompany,
       email: cleanEmail,
       phone: cleanPhone,
+      websiteLink: cleanWebsiteLink,
+      service: cleanService,
       message: cleanMsg,
+      budget: cleanBudget,
+      deliveryDate: cleanDate,
+      location: cleanLocation,
+      referral: cleanReferral,
+      consent: true,
       read: false,
       createdAt: new Date().toISOString(),
     });
@@ -295,18 +336,44 @@ app.post('/api/upload', requireAuth, (req, res) => {
   });
 });
 
+app.get('/robots.txt', async (_req, res) => {
+  try {
+    const content = await readContent();
+    const base = String(content.settings?.siteUrl || 'https://rawfrmemedia.com').replace(/\/+$/, '');
+    res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`);
+  } catch {
+    res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /admin\n');
+  }
+});
+
+app.get('/sitemap.xml', async (_req, res) => {
+  try {
+    const content = await readContent();
+    const base = String(content.settings?.siteUrl || 'https://rawfrmemedia.com').replace(/\/+$/, '');
+    const urls = [`${base}/`, `${base}/privacy`, `${base}/terms`];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map((u) => `  <url><loc>${u}</loc></url>`)
+      .join('\n')}\n</urlset>`;
+    res.type('application/xml').send(xml);
+  } catch {
+    res.status(500).send('');
+  }
+});
+
 if (!IS_VERCEL) {
   try {
     await fs.access(DIST_DIR);
     app.use(express.static(DIST_DIR));
     app.get('/admin', (_req, res) => res.sendFile(path.join(DIST_DIR, 'admin.html')));
+    app.get('/privacy', (_req, res) => res.sendFile(path.join(DIST_DIR, 'legal.html')));
+    app.get('/terms', (_req, res) => res.sendFile(path.join(DIST_DIR, 'legal.html')));
     app.get('/', (_req, res) => res.sendFile(path.join(DIST_DIR, 'index.html')));
   } catch {
     // Dev mode uses Vite dev server
   }
 
   app.listen(PORT, () => {
-    console.log(`PauDru API server listening on http://localhost:${PORT}`);
+    console.log(`RAWFRMEMEDIA API server listening on http://localhost:${PORT}`);
   });
 }
 

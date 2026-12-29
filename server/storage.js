@@ -7,18 +7,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DEFAULT_CONTENT_PATH = path.join(ROOT_DIR, 'data', 'defaultContent.json');
 
-const IS_VERCEL = Boolean(process.env.VERCEL);
-const DATA_DIR = IS_VERCEL ? '/tmp/paudru-data' : path.join(ROOT_DIR, 'data');
-const UPLOADS_DIR = IS_VERCEL ? '/tmp/paudru-uploads' : path.join(ROOT_DIR, 'uploads');
+import {
+  IS_VERCEL,
+  KV_REST_API_URL as KV_URL,
+  KV_REST_API_TOKEN as KV_TOKEN,
+  BLOB_READ_WRITE_TOKEN as BLOB_TOKEN,
+} from './config.js';
+const DATA_DIR = IS_VERCEL ? '/tmp/rawfrmemedia-data' : path.join(ROOT_DIR, 'data');
+const UPLOADS_DIR = IS_VERCEL ? '/tmp/rawfrmemedia-uploads' : path.join(ROOT_DIR, 'uploads');
 const CONTENT_PATH = path.join(DATA_DIR, 'content.json');
 const ENQUIRIES_PATH = path.join(DATA_DIR, 'enquiries.json');
 
-const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
-const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const HAS_KV = Boolean(KV_URL && KV_TOKEN);
-const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN || '';
 
-export { UPLOADS_DIR, IS_VERCEL };
+export { UPLOADS_DIR };
 
 function deepMergeDefaults(target, defaults) {
   if (Array.isArray(defaults)) return Array.isArray(target) ? target : defaults;
@@ -54,15 +56,17 @@ async function kvCommand(args) {
   return data.result;
 }
 
-async function ensureLocalFiles() {
+let initializedLocal = false;
+
+async function ensureLocalFilesOnce() {
+  if (initializedLocal) return;
+  initializedLocal = true;
   await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  const defJson = await getDefaultContent();
   try {
-    const raw = await fs.readFile(CONTENT_PATH, 'utf-8');
-    const merged = deepMergeDefaults(JSON.parse(raw), defJson);
-    await fs.writeFile(CONTENT_PATH, JSON.stringify(merged, null, 2), 'utf-8');
+    await fs.access(CONTENT_PATH);
   } catch {
+    const defJson = await getDefaultContent();
     await fs.writeFile(CONTENT_PATH, JSON.stringify(defJson, null, 2), 'utf-8');
   }
   try {
@@ -72,46 +76,56 @@ async function ensureLocalFiles() {
   }
 }
 
+export async function getContentVersion() {
+  if (HAS_KV) {
+    const v = await kvCommand(['GET', 'rawfrmemedia:version']);
+    return String(v || '1');
+  }
+  await ensureLocalFilesOnce();
+  const stat = await fs.stat(CONTENT_PATH);
+  return String(Math.floor(stat.mtimeMs));
+}
+
 export async function readContent() {
   const defJson = await getDefaultContent();
   if (HAS_KV) {
-    const raw = await kvCommand(['GET', 'paudru:content']);
-    if (!raw) {
-      await kvCommand(['SET', 'paudru:content', JSON.stringify(defJson)]);
-      return defJson;
-    }
+    const raw = await kvCommand(['GET', 'rawfrmemedia:content']);
+    if (!raw) return defJson;
     return deepMergeDefaults(JSON.parse(raw), defJson);
   }
-  await ensureLocalFiles();
+  await ensureLocalFilesOnce();
   const raw = await fs.readFile(CONTENT_PATH, 'utf-8');
-  return JSON.parse(raw);
+  return deepMergeDefaults(JSON.parse(raw), defJson);
 }
 
 export async function writeContent(data) {
+  const version = String(Date.now());
   if (HAS_KV) {
-    await kvCommand(['SET', 'paudru:content', JSON.stringify(data)]);
-    return;
+    await kvCommand(['SET', 'rawfrmemedia:content', JSON.stringify(data)]);
+    await kvCommand(['SET', 'rawfrmemedia:version', version]);
+    return version;
   }
-  await ensureLocalFiles();
+  await ensureLocalFilesOnce();
   await fs.writeFile(CONTENT_PATH, JSON.stringify(data, null, 2), 'utf-8');
+  return getContentVersion();
 }
 
 export async function readEnquiries() {
   if (HAS_KV) {
-    const raw = await kvCommand(['GET', 'paudru:enquiries']);
+    const raw = await kvCommand(['GET', 'rawfrmemedia:enquiries']);
     return raw ? JSON.parse(raw) : [];
   }
-  await ensureLocalFiles();
+  await ensureLocalFilesOnce();
   const raw = await fs.readFile(ENQUIRIES_PATH, 'utf-8');
   return JSON.parse(raw);
 }
 
 export async function writeEnquiries(list) {
   if (HAS_KV) {
-    await kvCommand(['SET', 'paudru:enquiries', JSON.stringify(list)]);
+    await kvCommand(['SET', 'rawfrmemedia:enquiries', JSON.stringify(list)]);
     return;
   }
-  await ensureLocalFiles();
+  await ensureLocalFilesOnce();
   await fs.writeFile(ENQUIRIES_PATH, JSON.stringify(list, null, 2), 'utf-8');
 }
 

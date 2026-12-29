@@ -36,6 +36,7 @@ export function initCTA(data = {}, ctx = {}) {
   const hasLabel = hasText(data.label);
   const hasHeading = hasText(data.heading) || hasText(data.goldWord);
   const hasDesc = hasText(data.description);
+  const hasQuoteNote = hasText(data.quoteNote);
   const hasBtn = hasText(data.buttonText);
   const btnIsContact = !data.buttonLink || data.buttonLink === '#contact' || data.buttonLink === '#cta' || data.buttonLink.startsWith('mailto:');
   const socials = Array.isArray(data.socials) ? data.socials.filter((s) => hasText(s.url)) : [];
@@ -45,7 +46,7 @@ export function initCTA(data = {}, ctx = {}) {
       hasBg
         ? `<img
             src="${esc(data.backgroundImage)}"
-            alt=""
+            alt="${esc(data.backgroundImageAlt || '')}"
             loading="lazy"
             class="absolute left-0 top-0 h-full w-full md:w-1/2 object-cover opacity-35 pointer-events-none select-none"
           />`
@@ -58,7 +59,7 @@ export function initCTA(data = {}, ctx = {}) {
         : ''
     }
 
-    <div class="container-paudru relative z-10">
+    <div class="container-rawfrmemedia relative z-10">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-12">
         <div class="max-w-2xl">
           ${
@@ -102,8 +103,15 @@ export function initCTA(data = {}, ctx = {}) {
 
           ${
             hasDesc
-              ? `<p class="text-base sm:text-lg mb-9 max-w-lg" style="color: color-mix(in srgb, var(--color-white) 75%, transparent)">
+              ? `<p class="text-base sm:text-lg ${hasQuoteNote ? 'mb-3' : 'mb-9'} max-w-lg" style="color: color-mix(in srgb, var(--color-white) 75%, transparent)">
                   ${esc(data.description)}
+                </p>`
+              : ''
+          }
+          ${
+            hasQuoteNote
+              ? `<p class="text-sm font-medium mb-9 max-w-lg" style="color: var(--color-gold)">
+                  ${esc(data.quoteNote)}
                 </p>`
               : ''
           }

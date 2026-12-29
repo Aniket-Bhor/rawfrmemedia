@@ -11,21 +11,28 @@ export function initNavbar(data = {}, ctx = {}) {
   }
   header.classList.remove('hidden');
 
-  const navLinks = Array.isArray(data.links) ? data.links.filter((l) => hasText(l.label)) : [];
+  const isLinkVisible = (href) => {
+    if (!href || !href.startsWith('#') || href === '#contact') return true;
+    const id = href.slice(1);
+    return ctx.sectionVisible?.[id] !== false;
+  };
+  const navLinks = Array.isArray(data.links)
+    ? data.links.filter((l) => hasText(l.label) && isLinkVisible(l.href))
+    : [];
   const hasLogoImg = hasText(ctx.settings?.logo);
   const hasBrand = hasLogoImg || hasText(data.brandMain) || hasText(data.brandGold) || hasText(data.brandSub);
   const hasCta = hasText(data.ctaText);
   const ctaIsContact = !data.ctaLink || data.ctaLink === '#contact' || data.ctaLink === '#cta' || data.ctaLink.startsWith('mailto:');
 
   const logoGraphic = hasLogoImg
-    ? `<img src="${esc(ctx.settings.logo)}" alt="${esc(data.brandMain || 'Logo')}" class="h-9 w-auto object-contain" />`
+    ? `<img src="${esc(ctx.settings.logo)}" alt="${esc(ctx.settings?.logoAlt || data.brandMain || 'Logo')}" class="h-9 w-auto object-contain" />`
     : `<svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true" class="transition-transform duration-300 group-hover:scale-105 shrink-0">
         <path d="M18 3L33 30H3L18 3Z" stroke="var(--color-gold)" stroke-width="2.5" stroke-linejoin="round" />
         <path d="M18 11L25 25H11L18 11Z" fill="var(--color-gold)" />
       </svg>`;
 
   header.innerHTML = `
-    <nav class="container-paudru flex items-center justify-between h-20" aria-label="Primary Navigation">
+    <nav class="container-rawfrmemedia flex items-center justify-between h-20" aria-label="Primary Navigation">
       ${
         hasBrand
           ? `<a href="#hero" class="flex items-center gap-3 group focus:outline-none shrink-0">

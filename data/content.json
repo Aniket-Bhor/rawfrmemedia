@@ -1,4 +1,23 @@
 {
+  "sectionOrder": ["hero", "about", "services", "whyChooseUs", "portfolio", "process", "reviews", "stats", "faq", "cta"],
+  "settings": {
+    "pageTitle": "RAWFRMEMEDIA | Creative & Video Production Agency",
+    "metaDescription": "RAWFRMEMEDIA is a creative media agency creating video production, reels, photography and digital content that turns brand ideas into engaging visual stories.",
+    "siteUrl": "https://rawfrmemedia.com",
+    "shareImage": "/images/hero-videographer.webp",
+    "shareImageAlt": "RAWFRMEMEDIA creative video production studio",
+    "logo": "",
+    "logoAlt": "RAWFRMEMEDIA logo",
+    "favicon": "",
+    "whatsappEnabled": false,
+    "whatsappNumber": "",
+    "business": {
+      "email": "",
+      "phone": "",
+      "address": "",
+      "hours": ""
+    }
+  },
   "theme": {
     "gold": "#FDB913",
     "black": "#0D0B09",
@@ -20,94 +39,119 @@
   },
   "navbar": {
     "visible": true,
-    "brandMain": "Pau",
-    "brandGold": "Dru",
-    "brandSub": "ADVERTISING AGENCY",
+    "brandMain": "RAWFRME",
+    "brandGold": "MEDIA",
+    "brandSub": "CREATIVE MEDIA AGENCY",
     "links": [
-      {
-        "label": "Home",
-        "href": "#hero"
-      },
-      {
-        "label": "About",
-        "href": "#stats"
-      },
-      {
-        "label": "Services",
-        "href": "#services"
-      },
-      {
-        "label": "Portfolio",
-        "href": "#portfolio"
-      },
-      {
-        "label": "Reviews",
-        "href": "#reviews"
-      },
-      {
-        "label": "Contact",
-        "href": "#cta"
-      }
+      { "label": "Home", "href": "#hero" },
+      { "label": "About", "href": "#about" },
+      { "label": "Services", "href": "#services" },
+      { "label": "Portfolio", "href": "#portfolio" },
+      { "label": "FAQ", "href": "#faq" },
+      { "label": "Contact", "href": "#cta" }
     ],
-    "ctaText": "Let's Talk",
-    "ctaLink": "#cta"
+    "ctaText": "Start a Project",
+    "ctaLink": "#contact"
   },
   "hero": {
     "visible": true,
     "label": "CREATE • SHOOT • PROMOTE",
-    "line1": "Ideas That",
-    "line2": "Make an",
-    "goldWord": "Impact.",
-    "description": "A full-service advertising agency for brands that want to grow, connect and stand out in the digital world.",
-    "primaryBtnText": "Explore Our Work",
-    "primaryBtnLink": "#portfolio",
+    "line1": "Ideas Into",
+    "line2": "Impactful",
+    "goldWord": "Visual Stories.",
+    "description": "We create scroll-stopping videos, brand films and digital content that help businesses connect with their audience.",
+    "primaryBtnText": "Start a Project",
+    "primaryBtnLink": "#contact",
     "secondaryBtnText": "Watch Showreel",
     "handwrittenText": "Dream\nPlan\nCreate",
     "backgroundImage": "/images/hero-videographer.webp",
-    "showreelLabel": "2026 AGENCY SHOWREEL",
+    "backgroundImageAlt": "Videographer operating a cinema camera overlooking a golden sunset skyline",
+    "showreelLabel": "AGENCY SHOWREEL",
     "showreelTitle": "Crafting Stories That",
     "showreelGoldWord": "Perform.",
-    "showreelDescription": "150+ brand films, commercials & digital campaigns delivered across India and global markets.",
-    "showreelVideoUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    "showreelDescription": "Video production, reels, photography and digital content crafted for modern brands.",
+    "showreelVideoUrl": ""
+  },
+  "about": {
+    "visible": true,
+    "label": "ABOUT US",
+    "heading": "Bringing Brand Stories To",
+    "goldWord": "Life",
+    "description": "RAWFRMEMEDIA is a creative media and production agency focused on bringing brand stories to life. From the first idea to the final edit, we combine strategy, creativity and production to create visual content made for today's digital audience.",
+    "image": "/images/service-commercial.webp",
+    "imageAlt": "RAWFRMEMEDIA production set with cinema camera and studio lighting",
+    "visionTitle": "",
+    "visionText": "",
+    "missionTitle": "",
+    "missionText": ""
   },
   "services": {
     "visible": true,
     "label": "OUR SERVICES",
     "heading": "What We",
     "goldWord": "Do?",
-    "description": "From concept to campaign — we craft creativity that performs.",
+    "description": "From the first idea to the final edit, we combine strategy, creativity and production.",
     "ctaText": "View All Services",
     "ctaLink": "#portfolio",
     "items": [
       {
-        "title": "Photography & Videography",
-        "subtitle": "Capture. Create. Inspire.",
-        "image": "/images/service-photo.webp",
-        "iconType": "camera"
-      },
-      {
-        "title": "Graphic Design",
-        "subtitle": "Design with Purpose.",
-        "image": "/images/service-design.webp",
-        "iconType": "pen"
-      },
-      {
-        "title": "Social Media Marketing",
-        "subtitle": "Grow. Engage. Convert.",
-        "image": "/images/service-social.webp",
-        "iconType": "chart"
-      },
-      {
-        "title": "Ad Films & Commercials",
-        "subtitle": "Tell Your Story Better.",
+        "title": "Video Production",
+        "subtitle": "Brand films that tell your story.",
         "image": "/images/service-commercial.webp",
+        "imageAlt": "Cinema camera and film production lighting setup",
         "iconType": "clapper"
       },
       {
-        "title": "Brand Strategy",
-        "subtitle": "Build a Stronger Brand.",
+        "title": "Reels & Short-Form Content",
+        "subtitle": "Made to stop the scroll.",
+        "image": "/images/service-social.webp",
+        "imageAlt": "Smartphone content creation studio setup",
+        "iconType": "chart"
+      },
+      {
+        "title": "Photography",
+        "subtitle": "Product, lifestyle and campaigns.",
+        "image": "/images/service-photo.webp",
+        "imageAlt": "Professional DSLR camera and prime lens on dark studio desk",
+        "iconType": "camera"
+      },
+      {
+        "title": "Commercial & Ad Shoots",
+        "subtitle": "Concept to final cut.",
         "image": "/images/service-strategy.webp",
+        "imageAlt": "Creative direction moodboard and production planning desk",
         "iconType": "megaphone"
+      },
+      {
+        "title": "Editing & Post-Production",
+        "subtitle": "Colour, sound and polish.",
+        "image": "/images/service-design.webp",
+        "imageAlt": "Post-production editing and colour grading workspace",
+        "iconType": "pen"
+      }
+    ]
+  },
+  "whyChooseUs": {
+    "visible": true,
+    "label": "WHY CHOOSE US",
+    "heading": "Why Brands",
+    "goldWord": "Choose Us",
+    "items": [
+      {
+        "title": "Creative Direction",
+        "description": "Strategic storytelling tailored to your brand identity."
+      },
+      {
+        "title": "Reliable Production",
+        "description": "Consistent quality from pre-production to final cut."
+      },
+      {
+        "title": "Clear Communication",
+        "description": "Transparent updates at every stage of your project."
+      },
+      {
+        "title": "Platform-Ready Delivery",
+        "description": "Optimised formats built for modern digital channels."
       }
     ]
   },
@@ -117,51 +161,105 @@
     "heading": "Our Recent",
     "goldWord": "Work",
     "ctaText": "Explore More Projects",
-    "ctaLink": "#cta",
+    "ctaLink": "#contact",
     "items": [
       {
         "title": "KS Perfume",
         "category": "Brand Film | Product Shoot",
+        "description": "A luxury sensory campaign blending dramatic dark-studio lighting, macro textures, and an evocative brand film for KS Perfume.",
         "image": "/images/portfolio-perfume.webp",
+        "imageAlt": "Amber glass perfume bottle on dark volcanic rocks with warm gold lighting",
+        "videoUrl": "",
         "fx": "perfume"
       },
       {
         "title": "Dream Bigger",
         "category": "Advertising Campaign",
+        "description": "High-impact outdoor billboard and digital rollout crafted to command attention across metropolitan transit hubs.",
         "image": "/images/portfolio-billboard.webp",
+        "imageAlt": "Illuminated city billboard glowing in warm gold at night",
+        "videoUrl": "",
         "fx": "billboard"
       },
       {
         "title": "Cafe Nova",
         "category": "Social Media Content",
+        "description": "Artisanal food & beverage storytelling with warm overhead studio lighting and thumb-stopping short-form reels.",
         "image": "/images/portfolio-cafe.webp",
+        "imageAlt": "Matte black coffee cup surrounded by roasted beans and dark leaves",
+        "videoUrl": "",
         "fx": "coffee"
       },
       {
         "title": "Urban Style",
         "category": "Fashion Film",
+        "description": "Golden-hour editorial fashion film capturing tailored silhouettes against sleek city skyscrapers.",
         "image": "/images/portfolio-fashion.webp",
+        "imageAlt": "Man in dark tailored suit and sunglasses in front of glass skyscrapers",
+        "videoUrl": "",
         "fx": "none"
       },
       {
         "title": "Sound More",
         "category": "Product Shoot",
+        "description": "Precision commercial product photography and audio-reactive motion visuals for flagship studio headphones.",
         "image": "/images/portfolio-headphones.webp",
+        "imageAlt": "Matte black wireless headphones lit with warm gold rim light",
+        "videoUrl": "",
         "fx": "waveform"
       }
     ]
   },
-  "reviews": {
+  "process": {
     "visible": true,
+    "label": "HOW WE WORK",
+    "heading": "Our Production",
+    "goldWord": "Process",
+    "steps": [
+      {
+        "number": "01",
+        "title": "Discover",
+        "description": "Understand your brand, audience and goals."
+      },
+      {
+        "number": "02",
+        "title": "Concept",
+        "description": "Shape the creative direction and script."
+      },
+      {
+        "number": "03",
+        "title": "Plan",
+        "description": "Confirm schedule, crew, locations and shot list."
+      },
+      {
+        "number": "04",
+        "title": "Produce",
+        "description": "Shoot or create the agreed content."
+      },
+      {
+        "number": "05",
+        "title": "Post-produce",
+        "description": "Edit, colour, sound, graphics and captions."
+      },
+      {
+        "number": "06",
+        "title": "Deliver",
+        "description": "Final files in agreed formats, with included revisions."
+      }
+    ]
+  },
+  "reviews": {
+    "visible": false,
     "label": "CLIENT REVIEWS",
     "heading": "What Our Clients",
     "goldWord": "Say",
     "items": [
       {
-        "quote": "PauDru turned our vision into a powerful brand story. Truly professional!",
+        "quote": "RAWFRMEMEDIA turned our vision into a powerful brand story. Truly professional!",
         "name": "Rohit Sharma",
         "role": "Founder, KS Perfume",
         "image": "/images/review-rohit.webp",
+        "imageAlt": "Portrait of Rohit Sharma",
         "stars": 5
       },
       {
@@ -169,6 +267,7 @@
         "name": "Sneha Iyer",
         "role": "Marketing Head, Trendz Store",
         "image": "/images/review-sneha.webp",
+        "imageAlt": "Portrait of Sneha Iyer",
         "stars": 5
       },
       {
@@ -176,13 +275,15 @@
         "name": "Amit Verma",
         "role": "Business Owner",
         "image": "/images/review-amit.webp",
+        "imageAlt": "Portrait of Amit Verma",
         "stars": 5
       }
     ]
   },
   "stats": {
-    "visible": true,
+    "visible": false,
     "backgroundImage": "/images/stats-lens.webp",
+    "backgroundImageAlt": "Macro close-up of a cinema camera lens with warm amber flare",
     "items": [
       {
         "value": 150,
@@ -210,85 +311,142 @@
       }
     ]
   },
+  "faq": {
+    "visible": true,
+    "label": "FAQ",
+    "heading": "Frequently Asked",
+    "goldWord": "Questions",
+    "items": [
+      {
+        "question": "What types of businesses do you work with?",
+        "answer": "We work with emerging brands, established businesses, creators, and agencies across lifestyle, consumer products, hospitality, fashion, and tech."
+      },
+      {
+        "question": "Do you provide end-to-end video production?",
+        "answer": "Yes. We handle everything from creative concept, scripting, and shoot planning to filming, editing, colour grading, sound design, and final delivery."
+      },
+      {
+        "question": "Can you create content for Instagram Reels and YouTube Shorts?",
+        "answer": "Yes. We plan, shoot, and edit vertical short-form videos with pacing, hooks, captions, and framing tailored for Reels and Shorts."
+      },
+      {
+        "question": "Do you travel for shoots?",
+        "answer": "Yes, we can travel on location for shoots. Travel requirements and logistics depend on the project and are confirmed in your quote."
+      },
+      {
+        "question": "Can you work with our existing footage?",
+        "answer": "Yes. If you already have raw footage, we can handle editing, colour grading, sound polish, motion graphics, and platform-ready formatting."
+      },
+      {
+        "question": "How long does a typical project take?",
+        "answer": "Timelines vary based on scope, shoot days, and post-production complexity — this depends on the project and is confirmed in your quote."
+      },
+      {
+        "question": "How many revisions are included?",
+        "answer": "A structured round of revisions is included so the final cut aligns with your brief; the exact number of revisions depends on the project and is confirmed in your quote."
+      },
+      {
+        "question": "Do you provide raw footage?",
+        "answer": "Raw footage availability and licensing depend on the project scope and are confirmed in your quote before production begins."
+      },
+      {
+        "question": "Can you work within a fixed budget?",
+        "answer": "We can tailor concepts, crew size, and deliverables around your goals; what is achievable within a specific budget depends on the project and is confirmed in your quote."
+      },
+      {
+        "question": "How do we start a project?",
+        "answer": "Click Start a Project or Tell Us About Your Project to share your brief, goals, and preferred timeline, and our team will follow up with next steps."
+      }
+    ]
+  },
   "cta": {
     "visible": true,
     "label": "LET'S WORK TOGETHER",
-    "heading": "Ready to Grow",
-    "goldWord": "Your Brand?",
-    "description": "Let's create something extraordinary together.",
-    "buttonText": "Get In Touch",
-    "buttonLink": "mailto:hello@paudru.com",
+    "heading": "Have a Project in Mind?",
+    "goldWord": "Let's Make It Happen.",
+    "description": "Tell us what you're building. Share a little about your brand and project, and our team will get back to you.",
+    "quoteNote": "Not sure about pricing? Request a quote — every project is scoped to your needs.",
+    "buttonText": "Tell Us About Your Project",
+    "buttonLink": "#contact",
     "backgroundImage": "/images/cta-skyscraper.webp",
+    "backgroundImageAlt": "Low-angle view of a modern glass skyscraper with warm golden reflections",
     "socials": [
       {
         "platform": "instagram",
         "label": "Instagram",
-        "url": "https://instagram.com"
+        "url": ""
       },
       {
         "platform": "youtube",
         "label": "YouTube",
-        "url": "https://youtube.com"
+        "url": ""
       },
       {
         "platform": "linkedin",
         "label": "LinkedIn",
-        "url": "https://linkedin.com"
+        "url": ""
       }
     ]
   },
   "footer": {
     "visible": true,
-    "brandMain": "Pau",
-    "brandGold": "Dru",
-    "brandSub": "ADVERTISING AGENCY",
+    "brandMain": "RAWFRME",
+    "brandGold": "MEDIA",
+    "brandSub": "CREATIVE MEDIA AGENCY",
     "links": [
+      { "label": "Home", "href": "#hero" },
+      { "label": "About", "href": "#about" },
+      { "label": "Services", "href": "#services" },
+      { "label": "Portfolio", "href": "#portfolio" },
+      { "label": "FAQ", "href": "#faq" },
+      { "label": "Contact", "href": "#cta" }
+    ],
+    "copyright": "© 2026 RAWFRMEMEDIA. All rights reserved."
+  },
+  "legal": {
+    "privacyDraftNote": "Draft: have this reviewed before publishing.",
+    "privacyTitle": "Privacy Policy",
+    "privacySections": [
       {
-        "label": "Home",
-        "href": "#hero"
+        "heading": "1. Information We Collect",
+        "body": "When you submit an enquiry through our website, we collect the details you provide: your name, company or brand name, work email address, phone or WhatsApp number, website or social link, selected service, project brief, optional budget range, expected shoot or delivery date, location/city, referral source, and your consent to be contacted."
       },
       {
-        "label": "About",
-        "href": "#stats"
+        "heading": "2. Why We Collect It",
+        "body": "We use this information solely to review your project enquiry, prepare a scoped quote, and communicate with you regarding your request."
       },
       {
-        "label": "Services",
-        "href": "#services"
+        "heading": "3. How Your Data Is Used & Stored",
+        "body": "Enquiry submissions are stored securely for our team to review and respond. We do not sell, rent, or trade your personal information to third parties."
       },
       {
-        "label": "Portfolio",
-        "href": "#portfolio"
-      },
-      {
-        "label": "Reviews",
-        "href": "#reviews"
-      },
-      {
-        "label": "Contact",
-        "href": "#cta"
+        "heading": "4. Data Deletion & Requests",
+        "body": "You may request access to, correction of, or deletion of your enquiry data at any time by contacting us using the email address listed in our website settings."
       }
     ],
-    "copyright": "© 2026 PauDru. All rights reserved."
-  },
-  "sectionOrder": [
-    "hero",
-    "services",
-    "portfolio",
-    "reviews",
-    "stats",
-    "cta"
-  ],
-  "settings": {
-    "pageTitle": "PauDru — Advertising Agency | Create • Shoot • Promote",
-    "metaDescription": "PauDru is a full-service advertising agency for brands that want to grow, connect and stand out in the digital world.",
-    "logo": "",
-    "favicon": "",
-    "whatsappEnabled": true,
-    "whatsappNumber": "+91 98765 43210",
-    "business": {
-      "email": "hello@paudru.com",
-      "phone": "+91 98765 43210",
-      "address": "Mumbai, India"
-    }
+    "termsDraftNote": "Draft: have this reviewed before publishing.",
+    "termsTitle": "Terms & Conditions",
+    "termsSections": [
+      {
+        "heading": "1. Project Scope",
+        "body": "All creative, video production, photography, and post-production services are delivered strictly according to the written scope, deliverables, and schedule agreed upon in your project quote."
+      },
+      {
+        "heading": "2. Payments",
+        "body": "Payment milestones, deposit requirements, and final settlement terms are specified per project in your approved quote or invoice."
+      },
+      {
+        "heading": "3. Revisions",
+        "body": "Included revision rounds and what constitutes a revision versus additional scope are defined per project in your quote. Requests outside the agreed scope may require a separate estimate."
+      },
+      {
+        "heading": "4. Cancellations & Rescheduling",
+        "body": "Cancellation or rescheduling terms—including any non-refundable booking or crew costs—apply as agreed per project prior to production."
+      },
+      {
+        "heading": "5. Deliverables & Usage",
+        "body": "Final deliverables, formats, and usage rights are handed over upon completion and full payment as specified in the project agreement."
+      }
+    ]
   }
 }

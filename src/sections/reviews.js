@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { esc, hasText } from '../utils/dom.js';
+import { animateSectionCards } from '../utils/animate.js';
 
 function renderStars(count) {
   const n = Math.max(0, Math.min(5, Number(count) || 0));
@@ -36,7 +37,7 @@ export function initReviews(data = {}, ctx = {}) {
   const hasHeading = hasText(data.heading) || hasText(data.goldWord);
 
   section.innerHTML = `
-    <div class="container-paudru relative z-10">
+    <div class="container-rawfrmemedia relative z-10">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-14">
         <div>
           ${
@@ -84,7 +85,7 @@ export function initReviews(data = {}, ctx = {}) {
 
       ${
         items.length > 0
-          ? `<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          ? `<div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
               ${items
                 .map((rev, idx) => {
                   const starsHtml = renderStars(rev.stars ?? 5);
@@ -112,7 +113,7 @@ export function initReviews(data = {}, ctx = {}) {
                               hasText(rev.image)
                                 ? `<img
                                     src="${esc(rev.image)}"
-                                    alt="${esc(rev.name || '')}"
+                                    alt="${esc(rev.imageAlt || rev.name || '')}"
                                     loading="lazy"
                                     class="w-12 h-12 rounded-full object-cover shrink-0"
                                     style="border: 2px solid color-mix(in srgb, var(--color-gold) 60%, transparent)"
@@ -152,14 +153,7 @@ export function initReviews(data = {}, ctx = {}) {
 
   if (ctx.reducedMotion) return;
 
-  gsap.from(cards, {
-    y: 42,
-    opacity: 0,
-    duration: 0.75,
-    stagger: 0.14,
-    ease: 'power3.out',
-    scrollTrigger: { trigger: section, start: 'top 85%', once: true },
-  });
+  animateSectionCards(section, cards, ctx.reducedMotion, { y: 32, stagger: 0.1 });
 
   const starEls = section.querySelectorAll('.review-star');
   if (starEls.length) {
