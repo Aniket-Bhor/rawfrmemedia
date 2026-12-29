@@ -1,5 +1,5 @@
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getDatabase } from 'firebase-admin/database';
 import { getStorage } from 'firebase-admin/storage';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -39,7 +39,7 @@ const CONTENT_KEYS = [
   'legal',
 ];
 
-let db = null;
+let rtdb = null;
 let bucket = null;
 let cachedContent = null;
 let cachedVersion = 1;
@@ -53,14 +53,14 @@ if (FIREBASE_SERVICE_ACCOUNT) {
       ...(STORAGE_BUCKET ? { storageBucket: STORAGE_BUCKET } : {}),
     });
   }
-  db = getFirestore();
+  rtdb = getDatabase();
   if (STORAGE_BUCKET) {
     bucket = getStorage().bucket(STORAGE_BUCKET);
   }
 }
 
 export function isFirebaseReady() {
-  return Boolean(db);
+  return Boolean(rtdb);
 }
 
 export async function getDefaultContent() {
@@ -77,75 +77,56 @@ async function getSeedContent() {
   }
 }
 
-function unwrapSectionDoc(key, data) {
-  if (!data) return undefined;
-  if (key === 'sectionOrder') return Array.isArray(data.order) ? data.order : data;
-  return data;
-}
-
-function wrapSectionDoc(key, value) {
-  if (key === 'sectionOrder') return { order: Array.isArray(value) ? value : [] };
-  return value && typeof value === 'object' ? value : {};
-}
-
 async function initStorage() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
     const defJson = await getDefaultContent();
 
-    if (!db) {
-      // Fallback read-only seed in memory if service account key is not yet placed
+    if (!rtdb) {
       cachedContent = await getSeedContent();
       cachedVersion = 1;
       return;
     }
 
-    const contentSnap = await db.collection('content').get();
-    if (contentSnap.empty) {
+    const contentSnap = await rtdb.ref('content').once('value');
+    if (!contentSnap.exists()) {
       const seed = await getSeedContent();
-      const batch = db.batch();
+      const initialContent = {};
       for (const key of CONTENT_KEYS) {
-        const val = seed[key] !== undefined ? seed[key] : defJson[key];
-        batch.set(db.collection('content').doc(key), wrapSectionDoc(key, val));
+        initialContent[key] = seed[key] !== undefined ? seed[key] : defJson[key];
       }
-      batch.set(db.doc('meta/version'), { value: 1 });
-      await batch.commit();
-      cachedContent = { ...defJson, ...seed };
+      await rtdb.ref('content').set(initialContent);
+      await rtdb.ref('meta/version').set(1);
+      cachedContent = { ...defJson, ...initialContent };
       cachedVersion = 1;
     } else {
-      const loaded = { ...defJson };
-      contentSnap.forEach((doc) => {
-        loaded[doc.id] = unwrapSectionDoc(doc.id, doc.data());
-      });
-      cachedContent = loaded;
-
-      const verDoc = await db.doc('meta/version').get();
-      cachedVersion = verDoc.exists ? Number(verDoc.data()?.value || 1) : 1;
-      if (!verDoc.exists) {
-        await db.doc('meta/version').set({ value: cachedVersion });
+      cachedContent = { ...defJson, ...(contentSnap.val() || {}) };
+      const verSnap = await rtdb.ref('meta/version').once('value');
+      cachedVersion = verSnap.exists() ? Number(verSnap.val() || 1) : 1;
+      if (!verSnap.exists()) {
+        await rtdb.ref('meta/version').set(cachedVersion);
       }
     }
 
-    // Keep in-memory cache synced with Firestore changes
-    db.collection('content').onSnapshot(
+    // Keep in-memory cache synced with Realtime Database changes
+    rtdb.ref('content').on(
+      'value',
       (snap) => {
-        if (!cachedContent) return;
-        snap.docChanges().forEach((change) => {
-          if (change.type !== 'removed') {
-            cachedContent[change.doc.id] = unwrapSectionDoc(change.doc.id, change.doc.data());
-          }
-        });
-      },
-      (err) => console.error('Firestore content listener error:', err.message)
-    );
-
-    db.doc('meta/version').onSnapshot(
-      (doc) => {
-        if (doc.exists) {
-          cachedVersion = Number(doc.data()?.value || cachedVersion);
+        if (snap.exists()) {
+          cachedContent = { ...defJson, ...(snap.val() || {}) };
         }
       },
-      (err) => console.error('Firestore version listener error:', err.message)
+      (err) => console.error('RTDB content listener error:', err.message)
+    );
+
+    rtdb.ref('meta/version').on(
+      'value',
+      (snap) => {
+        if (snap.exists()) {
+          cachedVersion = Number(snap.val() || cachedVersion);
+        }
+      },
+      (err) => console.error('RTDB version listener error:', err.message)
     );
   })().catch((err) => {
     initPromise = null;
@@ -167,90 +148,94 @@ export async function readContent() {
 
 export async function writeContent(data) {
   await initStorage();
-  if (!db) {
-    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  if (!rtdb) {
+    throw new Error('Realtime DB write failed: missing Firebase service account');
   }
   try {
-    const batch = db.batch();
+    const updates = {};
     for (const key of CONTENT_KEYS) {
       if (data[key] !== undefined && JSON.stringify(data[key]) !== JSON.stringify(cachedContent?.[key])) {
-        batch.set(db.collection('content').doc(key), wrapSectionDoc(key, data[key]));
+        updates[`content/${key}`] = data[key];
       }
     }
     const nextVersion = cachedVersion + 1;
-    batch.set(db.doc('meta/version'), { value: nextVersion }, { merge: true });
-    await batch.commit();
+    updates['meta/version'] = nextVersion;
+    await rtdb.ref().update(updates);
 
     cachedContent = { ...cachedContent, ...data };
     cachedVersion = nextVersion;
     return String(cachedVersion);
   } catch (err) {
-    throw new Error(`Firestore write failed: ${err.message}`);
+    throw new Error(`Realtime DB write failed: ${err.message}`);
   }
 }
 
 export async function writeSection(section, value) {
   await initStorage();
-  if (!db) {
-    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  if (!rtdb) {
+    throw new Error('Realtime DB write failed: missing Firebase service account');
   }
   try {
-    const batch = db.batch();
-    batch.set(db.collection('content').doc(section), wrapSectionDoc(section, value));
     const nextVersion = cachedVersion + 1;
-    batch.set(db.doc('meta/version'), { value: nextVersion }, { merge: true });
-    await batch.commit();
+    await rtdb.ref().update({
+      [`content/${section}`]: value,
+      'meta/version': nextVersion,
+    });
 
     if (cachedContent) cachedContent[section] = value;
     cachedVersion = nextVersion;
     return String(cachedVersion);
   } catch (err) {
-    throw new Error(`Firestore write failed: ${err.message}`);
+    throw new Error(`Realtime DB write failed: ${err.message}`);
   }
 }
 
 export async function readEnquiries() {
   await initStorage();
-  if (!db) return [];
+  if (!rtdb) return [];
   try {
-    const snap = await db.collection('enquiries').orderBy('createdAt', 'desc').get();
-    return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const snap = await rtdb.ref('enquiries').once('value');
+    if (!snap.exists()) return [];
+    const obj = snap.val() || {};
+    return Object.entries(obj)
+      .map(([id, val]) => ({ id, ...val }))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   } catch (err) {
-    throw new Error(`Firestore read failed: ${err.message}`);
+    throw new Error(`Realtime DB read failed: ${err.message}`);
   }
 }
 
 export async function addEnquiry(entry) {
   await initStorage();
-  if (!db) {
-    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  if (!rtdb) {
+    throw new Error('Realtime DB write failed: missing Firebase service account');
   }
   try {
     const { id, ...rest } = entry;
-    await db.collection('enquiries').doc(id).set(rest);
+    await rtdb.ref(`enquiries/${id}`).set(rest);
   } catch (err) {
-    throw new Error(`Firestore write failed: ${err.message}`);
+    throw new Error(`Realtime DB write failed: ${err.message}`);
   }
 }
 
 export async function updateEnquiryRead(id, read) {
   await initStorage();
-  if (!db) {
-    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  if (!rtdb) {
+    throw new Error('Realtime DB write failed: missing Firebase service account');
   }
-  const ref = db.collection('enquiries').doc(id);
-  const doc = await ref.get();
-  if (!doc.exists) return null;
+  const ref = rtdb.ref(`enquiries/${id}`);
+  const snap = await ref.once('value');
+  if (!snap.exists()) return null;
   await ref.update({ read: Boolean(read) });
-  return { id: doc.id, ...doc.data(), read: Boolean(read) };
+  return { id, ...snap.val(), read: Boolean(read) };
 }
 
 export async function deleteEnquiry(id) {
   await initStorage();
-  if (!db) {
-    throw new Error('Firestore write failed: missing server/firebase-service-account.json');
+  if (!rtdb) {
+    throw new Error('Realtime DB write failed: missing Firebase service account');
   }
-  await db.collection('enquiries').doc(id).delete();
+  await rtdb.ref(`enquiries/${id}`).remove();
 }
 
 export async function saveUploadedWebp(webpBuffer) {
